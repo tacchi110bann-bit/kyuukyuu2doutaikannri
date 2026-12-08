@@ -163,15 +163,7 @@
       transform: none;
     }
 
-    /* 左4列・右3列（各幅半分） */
     .milestones {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-      align-items: start;
-    }
-
-    .ms-col {
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -183,10 +175,9 @@
       justify-content: space-between;
       background: var(--card);
       border: 1.5px solid var(--border);
-      border-radius: 11px;
-      padding: 8px 10px;
+      border-radius: 12px;
+      padding: 9px 14px;
       cursor: pointer;
-      min-height: 44px;
     }
 
     .milestone-row.locked {
@@ -197,16 +188,14 @@
     .ms-left {
       display: flex;
       align-items: center;
-      gap: 7px;
-      min-width: 0;
+      gap: 10px;
     }
 
     .ms-badge {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: #475569;
-      flex-shrink: 0;
     }
 
     .milestone-row.locked .ms-badge {
@@ -215,24 +204,22 @@
     }
 
     .ms-label {
-      font-size: 0.92rem;
+      font-size: 1.05rem;
       font-weight: 700;
-      white-space: nowrap;
     }
 
     .ms-right {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
+      gap: 10px;
     }
 
     .ms-time {
-      font-size: 1.05rem;
+      font-size: 1.35rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
-      min-height: 1.2em;
+      min-height: 1.35rem;
     }
 
     .milestone-row.locked .ms-time {
@@ -243,9 +230,9 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 7px;
-      padding: 3px 6px;
-      font-size: 0.68rem;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
       display: none;
       cursor: pointer;
     }
@@ -260,7 +247,7 @@
       display: none !important;
     }
 
-    /* 目立つメイン時計＋出動経過 */
+    /* メイン時計（上下文字なし・低背化） */
     .main-clock-box {
       display: flex;
       flex-direction: column;
@@ -268,17 +255,9 @@
       align-items: center;
       background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
       border: 2px solid #38bdf8;
-      border-radius: 16px;
-      padding: 12px 16px;
+      border-radius: 14px;
+      padding: 6px 14px;
       box-shadow: 0 0 20px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    }
-
-    .main-clock-caption {
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: #7dd3fc;
-      margin-bottom: 2px;
     }
 
     .now-clock {
@@ -288,16 +267,8 @@
       letter-spacing: 0.06em;
       color: #ffffff;
       text-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
-      line-height: 1.05;
+      line-height: 1.0;
       text-align: center;
-    }
-
-    .run-elapsed-sub {
-      margin-top: 6px;
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #fde047;
-      font-variant-numeric: tabular-nums;
     }
 
     /* 横並び＋横スライド対応 */
@@ -309,7 +280,7 @@
       gap: 10px;
       overflow-x: auto;
       overflow-y: visible;
-      padding: 6px 4px 18px;
+      padding: 4px 4px 16px;
       scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
@@ -320,7 +291,7 @@
       min-width: 176px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       scroll-snap-align: start;
     }
 
@@ -328,8 +299,8 @@
       position: relative;
       width: 100%;
       border: none;
-      border-radius: 16px;
-      padding: 14px 8px;
+      border-radius: 14px;
+      padding: 7px 8px;
       color: #ffffff;
       font-weight: 800;
       cursor: pointer;
@@ -337,7 +308,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 4px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       transition: transform 0.08s ease;
     }
@@ -350,7 +321,7 @@
       content: "";
       position: absolute;
       inset: -4px;
-      border-radius: 20px;
+      border-radius: 18px;
       border: 3px solid transparent;
       opacity: 0;
       pointer-events: none;
@@ -436,9 +407,9 @@
       font-size: 1.15rem;
       letter-spacing: 0.04em;
       white-space: nowrap;
+      line-height: 1.15;
     }
 
-    /* 回数と経過時間をさらに大きく */
     .action-stats {
       display: flex;
       align-items: center;
@@ -446,11 +417,11 @@
       font-size: 1.48rem;
       font-weight: 900;
       background: rgba(0, 0, 0, 0.42);
-      padding: 6px 13px;
+      padding: 3px 12px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      line-height: 1.15;
+      line-height: 1.1;
     }
 
     .col-log {
@@ -576,16 +547,10 @@
     <button type="button" class="btn-sm primary" onclick="unlockMode()">ロック解除</button>
   </div>
 
-  <!-- 左4列・右3列（各幅半分） -->
-  <div class="milestones" id="milestones-container">
-    <div class="ms-col" id="ms-col-left"></div>
-    <div class="ms-col" id="ms-col-right"></div>
-  </div>
+  <div class="milestones" id="milestones-container"></div>
 
   <div class="main-clock-box">
-    <div class="main-clock-caption">CURRENT TIME</div>
     <div class="now-clock" id="now-clock">00:00:00</div>
-    <div class="run-elapsed-sub" id="run-elapsed-sub">出動経過: --:--:--</div>
   </div>
 
   <div class="actions-grid">
@@ -668,21 +633,15 @@
     const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
     const MAX_COL_LOGS = 30;
 
-    // 左4列・右3列の配置定義
-    const LEFT_MILESTONES = [
-      { id: 'dispatch',  label: '救急出動' },
-      { id: 'arrival',   label: '現場到着' },
-      { id: 'contact',   label: '患者接触' },
-      { id: 'departure', label: '現場離脱' }
-    ];
-
-    const RIGHT_MILESTONES = [
+    const MILESTONE_DEFS = [
+      { id: 'dispatch',          label: '救急出動' },
+      { id: 'arrival',           label: '現場到着' },
+      { id: 'contact',           label: '患者接触' },
+      { id: 'departure',         label: '現場離脱' },
       { id: 'hospital',          label: '病院到着' },
       { id: 'hospitalDeparture', label: '病院引揚' },
       { id: 'returnToStation',   label: '帰署' }
     ];
-
-    const ALL_MILESTONES = [...LEFT_MILESTONES, ...RIGHT_MILESTONES];
 
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
@@ -964,17 +923,12 @@
       document.getElementById('now-clock').textContent = timeStr;
       document.getElementById('now-date').textContent = formatDate(now);
 
-      // メイン以外の各項目は未打刻時は非表示（空文字のまま維持）
-      ALL_MILESTONES.forEach(ms => {
+      MILESTONE_DEFS.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
         if (el) {
           el.textContent = state.milestones[ms.id] || '';
         }
       });
-
-      const startTs = state.milestoneTs.dispatch || null;
-      const endTs = state.milestoneTs.returnToStation || null;
-      document.getElementById('run-elapsed-sub').textContent = formatRunElapsed(startTs, endTs);
 
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
@@ -1056,7 +1010,7 @@
       if (config.unitId) {
         lines.push(`隊ID: ${config.unitId}`);
       }
-      ALL_MILESTONES.forEach(ms => {
+      MILESTONE_DEFS.forEach(ms => {
         if (state.milestones[ms.id]) {
           lines.push(`${ms.label}: ${state.milestones[ms.id]}`);
         }
@@ -1132,9 +1086,11 @@
       applyLockUI();
     }
 
-    function renderMilestoneColumn(list, container) {
+    function render() {
+      const container = document.getElementById('milestones-container');
       container.innerHTML = '';
-      list.forEach(ms => {
+
+      MILESTONE_DEFS.forEach(ms => {
         const lockedTime = state.milestones[ms.id];
         const row = document.createElement('div');
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
@@ -1152,11 +1108,6 @@
         `;
         container.appendChild(row);
       });
-    }
-
-    function render() {
-      renderMilestoneColumn(LEFT_MILESTONES, document.getElementById('ms-col-left'));
-      renderMilestoneColumn(RIGHT_MILESTONES, document.getElementById('ms-col-right'));
 
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
