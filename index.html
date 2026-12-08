@@ -125,17 +125,17 @@
       color: #fff;
     }
 
-    .btn-sm.active-mode {
-      background: #dc2626;
-      border-color: #f87171;
+    .btn-sm.locked-btn {
+      background: #b45309;
+      border-color: #fbbf24;
       color: #fff;
     }
 
-    .dispatch-banner {
+    .lock-banner {
       display: none;
-      background: rgba(14, 165, 233, 0.14);
-      border: 1px solid #38bdf8;
-      color: #bae6fd;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
       border-radius: 10px;
       padding: 7px 12px;
       font-size: 0.78rem;
@@ -145,24 +145,33 @@
       gap: 8px;
     }
 
-    body.dispatch-readonly .dispatch-banner {
+    body.is-locked .lock-banner {
       display: flex;
     }
 
-    body.dispatch-readonly .milestone-row,
-    body.dispatch-readonly .ms-clear,
-    body.dispatch-readonly .action-btn,
-    body.dispatch-readonly .col-log-del,
-    body.dispatch-readonly .reset-all-btn {
-      cursor: default;
+    body.is-locked .milestone-row,
+    body.is-locked .ms-clear,
+    body.is-locked .action-btn,
+    body.is-locked .col-log-del,
+    body.is-locked .reset-all-btn {
+      cursor: not-allowed;
+      opacity: 0.85;
     }
 
-    body.dispatch-readonly .milestone-row:active,
-    body.dispatch-readonly .action-btn:active {
+    body.is-locked .milestone-row:active,
+    body.is-locked .action-btn:active {
       transform: none;
     }
 
+    /* 左4列・右3列（各幅半分） */
     .milestones {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      align-items: start;
+    }
+
+    .ms-col {
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -174,9 +183,10 @@
       justify-content: space-between;
       background: var(--card);
       border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 14px;
+      border-radius: 11px;
+      padding: 8px 10px;
       cursor: pointer;
+      min-height: 44px;
     }
 
     .milestone-row.locked {
@@ -187,14 +197,16 @@
     .ms-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
+      min-width: 0;
     }
 
     .ms-badge {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: #475569;
+      flex-shrink: 0;
     }
 
     .milestone-row.locked .ms-badge {
@@ -203,21 +215,24 @@
     }
 
     .ms-label {
-      font-size: 1.05rem;
+      font-size: 0.92rem;
       font-weight: 700;
+      white-space: nowrap;
     }
 
     .ms-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .ms-time {
-      font-size: 1.35rem;
+      font-size: 1.05rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       color: var(--muted);
+      min-height: 1.2em;
     }
 
     .milestone-row.locked .ms-time {
@@ -228,9 +243,9 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.72rem;
+      border-radius: 7px;
+      padding: 3px 6px;
+      font-size: 0.68rem;
       display: none;
       cursor: pointer;
     }
@@ -239,9 +254,9 @@
       display: inline-block;
     }
 
-    body.dispatch-readonly .ms-clear,
-    body.dispatch-readonly .col-log-del,
-    body.dispatch-readonly .reset-all-btn {
+    body.is-locked .ms-clear,
+    body.is-locked .col-log-del,
+    body.is-locked .reset-all-btn {
       display: none !important;
     }
 
@@ -301,8 +316,8 @@
     }
 
     .proc-col {
-      flex: 0 0 156px;
-      min-width: 156px;
+      flex: 0 0 176px;
+      min-width: 176px;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -418,22 +433,24 @@
     }
 
     .action-title {
-      font-size: 1.18rem;
+      font-size: 1.15rem;
       letter-spacing: 0.04em;
       white-space: nowrap;
     }
 
+    /* 回数と経過時間をさらに大きく */
     .action-stats {
       display: flex;
       align-items: center;
-      gap: 9px;
-      font-size: 1.12rem;
+      gap: 10px;
+      font-size: 1.48rem;
       font-weight: 900;
-      background: rgba(0, 0, 0, 0.36);
-      padding: 5px 11px;
+      background: rgba(0, 0, 0, 0.42);
+      padding: 6px 13px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      line-height: 1.15;
     }
 
     .col-log {
@@ -537,7 +554,7 @@
     }
   </style>
 </head>
-<body>
+<body class="is-locked">
   <div id="flash-overlay"></div>
 
   <div class="top-bar">
@@ -547,19 +564,23 @@
       <span class="sync-badge" id="sync-badge">ローカル保存</span>
     </div>
     <div class="top-actions">
-      <button type="button" class="btn-sm" id="mode-toggle-btn" onclick="toggleDispatchMode()">指令室表示</button>
+      <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
       <button type="button" class="btn-sm" onclick="openSettingsModal()">共有設定</button>
       <button type="button" class="btn-sm primary" onclick="copyLogs()">履歴コピー</button>
       <button type="button" class="btn-sm reset-all-btn" onclick="resetAll()">全リセット</button>
     </div>
   </div>
 
-  <div class="dispatch-banner" id="dispatch-banner">
-    <span>📡 通信指令室 閲覧専用モニター（隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
-    <button type="button" class="btn-sm" onclick="exitDispatchMode()">救急隊画面へ</button>
+  <div class="lock-banner" id="lock-banner">
+    <span>🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
+    <button type="button" class="btn-sm primary" onclick="unlockMode()">ロック解除</button>
   </div>
 
-  <div class="milestones" id="milestones-container"></div>
+  <!-- 左4列・右3列（各幅半分） -->
+  <div class="milestones" id="milestones-container">
+    <div class="ms-col" id="ms-col-left"></div>
+    <div class="ms-col" id="ms-col-right"></div>
+  </div>
 
   <div class="main-clock-box">
     <div class="main-clock-caption">CURRENT TIME</div>
@@ -630,8 +651,8 @@
         <input type="text" id="input-unit-id" class="text-input" placeholder="AMBULANCE-01" />
       </div>
       <p class="modal-hint">
-        ・打刻時はまず端末内に即座保存し、電波不安定や圏外時は自動再送キューで順次送信します。<br />
-        ・URLが空でも端末内保存・履歴コピーはそのまま利用できます。
+        ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
+        ・打刻時はまず端末内に即座保存し、電波不安定や圏外時は自動再送キューで順次送信します。
       </p>
       <div class="modal-actions">
         <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
@@ -647,15 +668,21 @@
     const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
     const MAX_COL_LOGS = 30;
 
-    const MILESTONE_DEFS = [
-      { id: 'dispatch',          label: '出動' },
-      { id: 'arrival',           label: '現着' },
-      { id: 'contact',           label: '接触' },
-      { id: 'departure',         label: '現場離脱' },
+    // 左4列・右3列の配置定義
+    const LEFT_MILESTONES = [
+      { id: 'dispatch',  label: '救急出動' },
+      { id: 'arrival',   label: '現場到着' },
+      { id: 'contact',   label: '患者接触' },
+      { id: 'departure', label: '現場離脱' }
+    ];
+
+    const RIGHT_MILESTONES = [
       { id: 'hospital',          label: '病院到着' },
       { id: 'hospitalDeparture', label: '病院引揚' },
       { id: 'returnToStation',   label: '帰署' }
     ];
+
+    const ALL_MILESTONES = [...LEFT_MILESTONES, ...RIGHT_MILESTONES];
 
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
@@ -674,13 +701,22 @@
     let config = {
       dbUrl: '',
       unitId: 'AMBULANCE-01',
-      isDispatchView: false
+      isLocked: true
     };
 
     let syncQueue = [];
     let retryTimer = null;
     let retryDelayMs = 2000;
     let sseSource = null;
+
+    function applyLockUI() {
+      document.body.classList.toggle('is-locked', config.isLocked);
+      const btn = document.getElementById('lock-toggle-btn');
+      if (btn) {
+        btn.classList.toggle('locked-btn', config.isLocked);
+        btn.textContent = config.isLocked ? '🔒 ロック中' : '🔓 解除中';
+      }
+    }
 
     function loadConfigAndQuery() {
       try {
@@ -692,12 +728,14 @@
       const params = new URLSearchParams(window.location.search);
       if (params.get('db')) config.dbUrl = params.get('db').replace(/\/+$/, '');
       if (params.get('unit')) config.unitId = params.get('unit');
-      if (params.get('mode') === 'dispatch') config.isDispatchView = true;
+      if (params.get('unlock') === '1') {
+        config.isLocked = false;
+      } else {
+        config.isLocked = true;
+      }
 
-      document.body.classList.toggle('dispatch-readonly', config.isDispatchView);
       document.getElementById('banner-unit').textContent = config.unitId;
-      document.getElementById('mode-toggle-btn').classList.toggle('active-mode', config.isDispatchView);
-      document.getElementById('mode-toggle-btn').textContent = config.isDispatchView ? '指令室中' : '指令室表示';
+      applyLockUI();
     }
 
     function saveConfigToStorage() {
@@ -750,8 +788,8 @@
       state.updatedAt = Date.now();
       saveStateLocal();
 
-      if (!config.dbUrl || config.isDispatchView) {
-        setSyncBadge(config.dbUrl ? '指令室受信中' : 'ローカル保存', config.dbUrl ? 'ok' : '');
+      if (!config.dbUrl) {
+        setSyncBadge('ローカル保存', '');
         return;
       }
 
@@ -770,7 +808,7 @@
     }
 
     async function flushQueue() {
-      if (!config.dbUrl || config.isDispatchView) return;
+      if (!config.dbUrl) return;
       if (syncQueue.length === 0) {
         setSyncBadge(navigator.onLine ? '同期済み' : '圏外(保存済)', navigator.onLine ? 'ok' : 'warn');
         return;
@@ -820,22 +858,18 @@
         setSyncBadge('ローカル保存', '');
         return;
       }
-      if (!config.isDispatchView) {
-        flushQueue();
-        return;
-      }
 
+      flushQueue();
       const endpoint = getEndpointUrl();
-      setSyncBadge('指令室接続中...', 'warn');
 
       try {
         sseSource = new EventSource(endpoint);
         sseSource.addEventListener('put', (e) => {
           try {
             const parsed = JSON.parse(e.data);
-            if (parsed && parsed.data) {
+            if (parsed && parsed.data && (!parsed.data.updatedAt || parsed.data.updatedAt >= state.updatedAt)) {
               applyRemotePayload(parsed.data);
-              setSyncBadge('指令室 同期中', 'ok');
+              setSyncBadge('同期済み', 'ok');
             }
           } catch (err) {}
         });
@@ -844,12 +878,14 @@
             const parsed = JSON.parse(e.data);
             if (parsed && parsed.data) {
               applyRemotePayload({ ...state, ...parsed.data });
-              setSyncBadge('指令室 同期中', 'ok');
+              setSyncBadge('同期済み', 'ok');
             }
           } catch (err) {}
         });
         sseSource.onerror = () => {
-          setSyncBadge('再接続待機中', 'warn');
+          if (syncQueue.length === 0) {
+            setSyncBadge(navigator.onLine ? '接続待機中' : '圏外', 'warn');
+          }
         };
       } catch (err) {
         setSyncBadge('接続エラー', 'err');
@@ -928,10 +964,11 @@
       document.getElementById('now-clock').textContent = timeStr;
       document.getElementById('now-date').textContent = formatDate(now);
 
-      MILESTONE_DEFS.forEach(ms => {
+      // メイン以外の各項目は未打刻時は非表示（空文字のまま維持）
+      ALL_MILESTONES.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
-        if (el && !state.milestones[ms.id]) {
-          el.textContent = timeStr;
+        if (el) {
+          el.textContent = state.milestones[ms.id] || '';
         }
       });
 
@@ -950,7 +987,7 @@
     }
 
     function toggleMilestone(id) {
-      if (config.isDispatchView) return;
+      if (config.isLocked) return;
       if (state.milestones[id]) {
         delete state.milestones[id];
         delete state.milestoneTs[id];
@@ -971,7 +1008,7 @@
 
     function clearMilestone(e, id) {
       e.stopPropagation();
-      if (config.isDispatchView) return;
+      if (config.isLocked) return;
       delete state.milestones[id];
       delete state.milestoneTs[id];
       render();
@@ -980,7 +1017,7 @@
     }
 
     function recordAction(type) {
-      if (config.isDispatchView) return;
+      if (config.isLocked) return;
       const now = new Date();
       const nowStr = formatTime(now);
       const def = ACTION_DEFS[type];
@@ -998,7 +1035,7 @@
     }
 
     function deleteLog(id) {
-      if (config.isDispatchView) return;
+      if (config.isLocked) return;
       state.logs = state.logs.filter(item => item.id !== id);
       render();
       updateClockAndElapsed();
@@ -1006,7 +1043,7 @@
     }
 
     function resetAll() {
-      if (config.isDispatchView) return;
+      if (config.isLocked) return;
       if (!confirm('すべての時刻と履歴をリセットしますか？')) return;
       state = { milestones: {}, milestoneTs: {}, logs: [], updatedAt: Date.now() };
       render();
@@ -1019,7 +1056,7 @@
       if (config.unitId) {
         lines.push(`隊ID: ${config.unitId}`);
       }
-      MILESTONE_DEFS.forEach(ms => {
+      ALL_MILESTONES.forEach(ms => {
         if (state.milestones[ms.id]) {
           lines.push(`${ms.label}: ${state.milestones[ms.id]}`);
         }
@@ -1067,7 +1104,6 @@
 
     function buildDispatchUrl() {
       const url = new URL(window.location.href);
-      url.searchParams.set('mode', 'dispatch');
       url.searchParams.set('unit', config.unitId || 'AMBULANCE-01');
       if (config.dbUrl) {
         url.searchParams.set('db', config.dbUrl);
@@ -1079,35 +1115,26 @@
       const shareUrl = buildDispatchUrl();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl)
-          .then(() => alert('指令室用URLをコピーしました'))
-          .catch(() => prompt('指令室用URLをコピーしてください:', shareUrl));
+          .then(() => alert('共有用URLをコピーしました'))
+          .catch(() => prompt('共有用URLをコピーしてください:', shareUrl));
       } else {
-        prompt('指令室用URLをコピーしてください:', shareUrl);
+        prompt('共有用URLをコピーしてください:', shareUrl);
       }
     }
 
-    function toggleDispatchMode() {
-      config.isDispatchView = !config.isDispatchView;
-      document.body.classList.toggle('dispatch-readonly', config.isDispatchView);
-      document.getElementById('mode-toggle-btn').classList.toggle('active-mode', config.isDispatchView);
-      document.getElementById('mode-toggle-btn').textContent = config.isDispatchView ? '指令室中' : '指令室表示';
-      startRealtimeStream();
+    function toggleLockMode() {
+      config.isLocked = !config.isLocked;
+      applyLockUI();
     }
 
-    function exitDispatchMode() {
-      config.isDispatchView = false;
-      document.body.classList.remove('dispatch-readonly');
-      document.getElementById('mode-toggle-btn').classList.remove('active-mode');
-      document.getElementById('mode-toggle-btn').textContent = '指令室表示';
-      startRealtimeStream();
+    function unlockMode() {
+      config.isLocked = false;
+      applyLockUI();
     }
 
-    function render() {
-      const container = document.getElementById('milestones-container');
-      const nowStr = formatTime(new Date());
+    function renderMilestoneColumn(list, container) {
       container.innerHTML = '';
-
-      MILESTONE_DEFS.forEach(ms => {
+      list.forEach(ms => {
         const lockedTime = state.milestones[ms.id];
         const row = document.createElement('div');
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
@@ -1119,12 +1146,17 @@
             <span class="ms-label">${ms.label}</span>
           </div>
           <div class="ms-right">
-            <span class="ms-time" id="time-${ms.id}">${lockedTime || nowStr}</span>
+            <span class="ms-time" id="time-${ms.id}">${lockedTime || ''}</span>
             <button type="button" class="ms-clear" onclick="clearMilestone(event, '${ms.id}')">解除</button>
           </div>
         `;
         container.appendChild(row);
       });
+    }
+
+    function render() {
+      renderMilestoneColumn(LEFT_MILESTONES, document.getElementById('ms-col-left'));
+      renderMilestoneColumn(RIGHT_MILESTONES, document.getElementById('ms-col-right'));
 
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = state.logs.filter(l => l.type === type);
@@ -1157,11 +1189,11 @@
 
     window.addEventListener('online', () => {
       flushQueue();
-      if (config.isDispatchView) startRealtimeStream();
+      startRealtimeStream();
     });
 
     window.addEventListener('offline', () => {
-      if (!config.isDispatchView && config.dbUrl) {
+      if (config.dbUrl) {
         setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
       }
     });
