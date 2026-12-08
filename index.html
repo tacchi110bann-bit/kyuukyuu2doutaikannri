@@ -424,6 +424,30 @@
       line-height: 1.1;
     }
 
+    /* ショック2分超・薬剤4分超の経過時間派手点滅 */
+    .action-elapsed.is-overdue-blink {
+      padding: 1px 7px;
+      border-radius: 8px;
+      color: #ffffff;
+      animation: overdueElapsedBlink 0.42s infinite alternate;
+    }
+
+    @keyframes overdueElapsedBlink {
+      0% {
+        background: rgba(127, 29, 29, 0.92);
+        color: #fef08a;
+        box-shadow: 0 0 6px rgba(254, 240, 138, 0.4);
+        transform: scale(0.98);
+      }
+      100% {
+        background: #ff2a2a;
+        color: #ffffff;
+        box-shadow: 0 0 20px rgba(255, 230, 100, 1), 0 0 32px rgba(255, 42, 42, 0.95);
+        transform: scale(1.08);
+      }
+    }
+
+    /* ボタン下の履歴（高さ・幅はそのまま、回数と時刻を最大限大きく） */
     .col-log {
       display: flex;
       flex-direction: column;
@@ -439,22 +463,28 @@
       background: rgba(30, 41, 59, 0.88);
       border: 1px solid var(--border);
       border-radius: 9px;
-      padding: 6px 8px;
-      font-size: 0.9rem;
+      padding: 6px 6px 6px 7px;
+      font-size: 1.02rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
+      font-weight: 900;
       font-variant-numeric: tabular-nums;
-      color: var(--text);
+      color: #ffffff;
+      line-height: 1.05;
       white-space: nowrap;
+    }
+
+    .col-log-text {
+      letter-spacing: -0.02em;
     }
 
     .col-log-del {
       background: transparent;
       border: none;
       color: #64748b;
-      font-size: 0.85rem;
-      padding: 0 2px;
+      font-size: 0.78rem;
+      padding: 0 1px;
       cursor: pointer;
+      line-height: 1;
     }
 
     /* 共有・Firebase設定モーダル */
@@ -632,6 +662,10 @@
     const QUEUE_KEY = 'ems_dispatch_sync_queue_v1';
     const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
     const MAX_COL_LOGS = 30;
+    const OVERDUE_SEC_BY_TYPE = {
+      shock: 120, // 2分経過で点滅
+      drug: 240   // 4分経過で点滅
+    };
 
     const MILESTONE_DEFS = [
       { id: 'dispatch',          label: '救急出動' },
@@ -877,9 +911,14 @@
       return `${y}/${m}/${d} (${days[date.getDay()]})`;
     }
 
+    function getElapsedSec(ts) {
+      if (!ts) return null;
+      return Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    }
+
     function formatElapsed(ts) {
-      if (!ts) return '--:--';
-      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      const diffSec = getElapsedSec(ts);
+      if (diffSec === null) return '--:--';
       const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
       const s = String(diffSec % 60).padStart(2, '0');
       return `${m}:${s}`;
@@ -935,7 +974,11 @@
         const latestTs = items.length > 0 ? items[0].ts : null;
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         if (elapsedEl) {
+          const diffSec = getElapsedSec(latestTs);
           elapsedEl.textContent = formatElapsed(latestTs);
+          const threshold = OVERDUE_SEC_BY_TYPE[type];
+          const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+          elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
         }
       });
     }
@@ -1117,7 +1160,13 @@
         const btnEl = document.querySelector(`.action-btn[data-type="${type}"]`);
 
         if (countEl) countEl.textContent = `${items.length}回`;
-        if (elapsedEl) elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+        if (elapsedEl) {
+          const diffSec = getElapsedSec(items.length > 0 ? items[0].ts : null);
+          elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+          const threshold = OVERDUE_SEC_BY_TYPE[type];
+          const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+          elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+        }
 
         if (type === 'shock' && btnEl) {
           btnEl.classList.toggle('is-alert-blink', items.length >= 3);
@@ -1129,7 +1178,7 @@
             const line = document.createElement('div');
             line.className = 'col-log-item';
             line.innerHTML = `
-              <span>#${items.length - idx} ${item.time}</span>
+              <span class="col-log-text">#${items.length - idx} ${item.time}</span>
               <button type="button" class="col-log-del" onclick="deleteLog(${item.id})">✕</button>
             `;
             colLogEl.appendChild(line);
