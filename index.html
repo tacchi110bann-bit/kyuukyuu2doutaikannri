@@ -33,12 +33,34 @@
       gap: 10px;
     }
 
-    /* 通信指令室ビュー（?view=dispatch）：処置ボタン・回数・経過時間・経歴ログを非表示 */
-    body.view-dispatch .actions-grid,
+    /* 通信指令室ビュー（?view=dispatch）：回数・経過時間・経歴ログを非表示、記録ありの処置ボタンのみ表示 */
+    body.view-dispatch .action-stats,
     body.view-dispatch .action-count,
     body.view-dispatch .action-elapsed,
     body.view-dispatch .col-log {
       display: none !important;
+    }
+
+    body.view-dispatch .actions-grid.is-empty-dispatch {
+      display: none !important;
+    }
+
+    body.view-dispatch .proc-col {
+      display: none;
+    }
+
+    body.view-dispatch .proc-col.has-recorded {
+      display: flex;
+    }
+
+    body.view-dispatch .action-btn {
+      cursor: default;
+      opacity: 1 !important;
+      animation: none !important;
+    }
+
+    body.view-dispatch .action-btn:active {
+      transform: none;
     }
 
     #flash-overlay {
@@ -947,9 +969,9 @@
     <div class="now-clock" id="now-clock">00:00:00</div>
   </div>
 
-  <div class="actions-grid">
+  <div class="actions-grid" id="actions-grid">
     <!-- ショック -->
-    <div class="proc-col">
+    <div class="proc-col" data-col-type="shock">
       <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
         <span class="action-title">⚡ ショック</span>
         <div class="action-stats">
@@ -961,7 +983,7 @@
     </div>
 
     <!-- 薬剤 -->
-    <div class="proc-col">
+    <div class="proc-col" data-col-type="drug">
       <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
         <span class="action-title">💉 薬剤</span>
         <div class="action-stats">
@@ -973,7 +995,7 @@
     </div>
 
     <!-- 輸液 -->
-    <div class="proc-col">
+    <div class="proc-col" data-col-type="fluid">
       <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
         <span class="action-title">💧 輸液</span>
         <div class="action-stats">
@@ -985,7 +1007,7 @@
     </div>
 
     <!-- 挿管 -->
-    <div class="proc-col">
+    <div class="proc-col" data-col-type="intubation">
       <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
         <span class="action-title">🫁 挿管</span>
         <div class="action-stats">
@@ -1141,6 +1163,10 @@
     let retryDelayMs = 2000;
     let sseSource = null;
 
+    function isDispatchView() {
+      return config.viewMode === 'dispatch';
+    }
+
     function formatHmsFromMs(ms) {
       if (typeof ms !== 'number' || Number.isNaN(ms) || ms < 0) return '';
       const totalSec = Math.floor(ms / 1000);
@@ -1232,7 +1258,7 @@
       const past = isPastMode();
       document.body.classList.toggle('is-locked', config.isLocked);
       document.body.classList.toggle('is-viewing-past', past);
-      document.body.classList.toggle('view-dispatch', config.viewMode === 'dispatch');
+      document.body.classList.toggle('view-dispatch', isDispatchView());
 
       const lockBtn = document.getElementById('lock-toggle-btn');
       if (lockBtn) {
@@ -1574,6 +1600,7 @@
 
       const activeRun = getActiveRun();
       const past = isPastMode();
+      const dispatchMode = isDispatchView();
 
       MILESTONE_DEFS.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
@@ -1587,7 +1614,7 @@
         const latestTs = items.length > 0 ? items[0].ts : null;
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         if (elapsedEl) {
-          if (past) {
+          if (past || dispatchMode) {
             elapsedEl.textContent = '--:--';
             elapsedEl.classList.remove('is-overdue-blink');
           } else {
@@ -1792,6 +1819,7 @@
     }
 
     function recordAction(type) {
+      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       const now = new Date();
       const nowStr = formatTime(now);
@@ -1810,6 +1838,7 @@
     }
 
     function deleteLog(id) {
+      if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       state.current.logs = state.current.logs.filter(item => item.id !== id);
       render();
@@ -1994,6 +2023,7 @@
     function render() {
       const activeRun = getActiveRun();
       const past = isPastMode();
+      const dispatchMode = isDispatchView();
       const container = document.getElementById('milestones-container');
       container.innerHTML = '';
 
@@ -2018,16 +2048,26 @@
         container.appendChild(row);
       });
 
+      let recordedActionTypesCount = 0;
+
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = activeRun.logs.filter(l => l.type === type);
+        const hasRecorded = items.length > 0;
+        if (hasRecorded) recordedActionTypesCount++;
+
+        const colEl = document.querySelector(`.proc-col[data-col-type="${type}"]`);
         const countEl = document.getElementById(`count-${type}`);
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
         const btnEl = document.querySelector(`.action-btn[data-type="${type}"]`);
 
+        if (colEl) {
+          colEl.classList.toggle('has-recorded', hasRecorded);
+        }
+
         if (countEl) countEl.textContent = `${items.length}回`;
         if (elapsedEl) {
-          if (past) {
+          if (past || dispatchMode) {
             elapsedEl.textContent = '--:--';
             elapsedEl.classList.remove('is-overdue-blink');
           } else {
@@ -2040,7 +2080,7 @@
         }
 
         if (type === 'shock' && btnEl) {
-          btnEl.classList.toggle('is-alert-blink', !past && items.length >= 3);
+          btnEl.classList.toggle('is-alert-blink', !past && !dispatchMode && items.length >= 3);
         }
 
         if (colLogEl) {
@@ -2056,6 +2096,11 @@
           });
         }
       });
+
+      const actionsGridEl = document.getElementById('actions-grid');
+      if (actionsGridEl) {
+        actionsGridEl.classList.toggle('is-empty-dispatch', dispatchMode && recordedActionTypesCount === 0);
+      }
     }
 
     window.addEventListener('online', () => {
