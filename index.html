@@ -119,9 +119,20 @@
       cursor: pointer;
     }
 
+    .btn-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .btn-sm.primary {
       background: #0284c7;
       border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .btn-sm.next-run-btn {
+      background: #0f766e;
+      border-color: #2dd4bf;
       color: #fff;
     }
 
@@ -129,6 +140,36 @@
       background: #b45309;
       border-color: #fbbf24;
       color: #fff;
+    }
+
+    /* 過去30現場ナビゲーションバー */
+    .case-nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .case-nav-info {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .case-nav-info.is-past {
+      color: #7dd3fc;
+    }
+
+    .case-nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .lock-banner {
@@ -145,7 +186,8 @@
       gap: 8px;
     }
 
-    body.is-locked .lock-banner {
+    body.is-locked .lock-banner,
+    body.is-viewing-past .lock-banner {
       display: flex;
     }
 
@@ -153,13 +195,22 @@
     body.is-locked .ms-clear,
     body.is-locked .action-btn,
     body.is-locked .col-log-del,
-    body.is-locked .reset-all-btn {
+    body.is-locked .reset-all-btn,
+    body.is-locked .next-run-btn,
+    body.is-viewing-past .milestone-row,
+    body.is-viewing-past .ms-clear,
+    body.is-viewing-past .action-btn,
+    body.is-viewing-past .col-log-del,
+    body.is-viewing-past .reset-all-btn,
+    body.is-viewing-past .next-run-btn {
       cursor: not-allowed;
-      opacity: 0.85;
+      opacity: 0.75;
     }
 
     body.is-locked .milestone-row:active,
-    body.is-locked .action-btn:active {
+    body.is-locked .action-btn:active,
+    body.is-viewing-past .milestone-row:active,
+    body.is-viewing-past .action-btn:active {
       transform: none;
     }
 
@@ -243,7 +294,10 @@
 
     body.is-locked .ms-clear,
     body.is-locked .col-log-del,
-    body.is-locked .reset-all-btn {
+    body.is-locked .reset-all-btn,
+    body.is-viewing-past .ms-clear,
+    body.is-viewing-past .col-log-del,
+    body.is-viewing-past .reset-all-btn {
       display: none !important;
     }
 
@@ -424,7 +478,6 @@
       line-height: 1.1;
     }
 
-    /* ショック2分超・薬剤4分超の経過時間派手点滅 */
     .action-elapsed.is-overdue-blink {
       padding: 1px 7px;
       border-radius: 8px;
@@ -447,7 +500,6 @@
       }
     }
 
-    /* ボタン下の履歴（高さ・幅はそのまま、回数と時刻を最大限大きく） */
     .col-log {
       display: flex;
       flex-direction: column;
@@ -487,7 +539,7 @@
       line-height: 1;
     }
 
-    /* 共有・Firebase設定モーダル */
+    /* モーダル共通 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -514,6 +566,7 @@
       flex-direction: column;
       gap: 12px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      max-height: 85dvh;
     }
 
     .modal-title {
@@ -553,6 +606,74 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+
+    /* 過去30現場一覧リスト */
+    .case-list-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+      max-height: 56dvh;
+    }
+
+    .case-list-item {
+      width: 100%;
+      text-align: left;
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .case-list-item.is-selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .case-list-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .case-tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    .case-tag.current {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .case-list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .case-duration {
+      color: #4ade80;
+      font-weight: 900;
+    }
   </style>
 </head>
 <body class="is-locked">
@@ -566,15 +687,26 @@
     </div>
     <div class="top-actions">
       <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
+      <button type="button" class="btn-sm next-run-btn" onclick="startNextRun()">次の出動</button>
       <button type="button" class="btn-sm" onclick="openSettingsModal()">共有設定</button>
       <button type="button" class="btn-sm primary" onclick="copyLogs()">履歴コピー</button>
       <button type="button" class="btn-sm reset-all-btn" onclick="resetAll()">全リセット</button>
     </div>
   </div>
 
+  <div class="case-nav-bar">
+    <span class="case-nav-info" id="case-nav-info">現在の出動（過去保存: 0 / 30現場）</span>
+    <div class="case-nav-actions">
+      <button type="button" class="btn-sm" onclick="openCaseListModal()">一覧から選択</button>
+      <button type="button" class="btn-sm" id="prev-case-btn" onclick="stepHistory(-1)">◀ 前の現場</button>
+      <button type="button" class="btn-sm" id="next-case-btn" onclick="stepHistory(1)">次の現場 ▶</button>
+      <button type="button" class="btn-sm primary" id="return-current-btn" onclick="returnToCurrentRun()" style="display:none;">現在の出動へ</button>
+    </div>
+  </div>
+
   <div class="lock-banner" id="lock-banner">
-    <span>🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
-    <button type="button" class="btn-sm primary" onclick="unlockMode()">ロック解除</button>
+    <span id="banner-text">🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
+    <button type="button" class="btn-sm primary" id="banner-unlock-btn" onclick="unlockMode()">ロック解除</button>
   </div>
 
   <div class="milestones" id="milestones-container"></div>
@@ -633,8 +765,19 @@
     </div>
   </div>
 
+  <!-- 過去30現場 一覧選択モーダル -->
+  <div class="modal-backdrop" id="case-list-modal" onclick="if(event.target===this) closeCaseListModal()">
+    <div class="modal-card">
+      <h2 class="modal-title">出動一覧（現在 ＋ 過去30現場）</h2>
+      <div class="case-list-scroll" id="case-list-container"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm" onclick="closeCaseListModal()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 共有設定モーダル -->
-  <div class="modal-backdrop" id="settings-modal">
+  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettingsModal()">
     <div class="modal-card">
       <h2 class="modal-title">通信指令室 リアルタイム共有設定</h2>
       <div>
@@ -647,7 +790,7 @@
       </div>
       <p class="modal-hint">
         ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
-        ・打刻時はまず端末内に即座保存し、電波不安定や圏外時は自動再送キューで順次送信します。
+        ・1出動の処置履歴は件数制限なしでそのまま保存され、「次の出動」を押すと過去30現場リストへ保存されます。
       </p>
       <div class="modal-actions">
         <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
@@ -658,10 +801,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ems_dispatch_tracker_v1';
-    const QUEUE_KEY = 'ems_dispatch_sync_queue_v1';
+    const STORAGE_KEY = 'ems_dispatch_tracker_v2';
+    const QUEUE_KEY = 'ems_dispatch_sync_queue_v2';
     const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
-    const MAX_COL_LOGS = 30;
+    const MAX_PAST_CASES = 30;
     const OVERDUE_SEC_BY_TYPE = {
       shock: 120, // 2分経過で点滅
       drug: 240   // 4分経過で点滅
@@ -684,12 +827,24 @@
       intubation: { label: '挿管',     flash: 'rgba(168, 85, 247, 0.35)' }
     };
 
+    function createEmptyRun(savedAt = null) {
+      return {
+        savedAt,
+        milestones: {},
+        milestoneTs: {},
+        logs: [],
+        runDurationMs: null,
+        runDurationText: ''
+      };
+    }
+
     let state = {
-      milestones: {},
-      milestoneTs: {},
-      logs: [],
+      current: createEmptyRun(),
+      history: [],
       updatedAt: 0
     };
+
+    let viewingHistoryIndex = null;
 
     let config = {
       dbUrl: '',
@@ -702,13 +857,121 @@
     let retryDelayMs = 2000;
     let sseSource = null;
 
-    function applyLockUI() {
-      document.body.classList.toggle('is-locked', config.isLocked);
-      const btn = document.getElementById('lock-toggle-btn');
-      if (btn) {
-        btn.classList.toggle('locked-btn', config.isLocked);
-        btn.textContent = config.isLocked ? '🔒 ロック中' : '🔓 解除中';
+    function formatHmsFromMs(ms) {
+      if (typeof ms !== 'number' || Number.isNaN(ms) || ms < 0) return '';
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function syncRunDurationFor(runObj) {
+      if (!runObj || !runObj.milestoneTs) return;
+      const startTs = runObj.milestoneTs.dispatch;
+      const endTs = runObj.milestoneTs.returnToStation;
+      if (typeof startTs === 'number' && typeof endTs === 'number') {
+        const diffMs = Math.max(0, endTs - startTs);
+        runObj.runDurationMs = diffMs;
+        runObj.runDurationText = formatHmsFromMs(diffMs);
+      } else {
+        runObj.runDurationMs = null;
+        runObj.runDurationText = '';
       }
+    }
+
+    function normalizeRun(raw) {
+      const r = createEmptyRun(raw && raw.savedAt ? raw.savedAt : null);
+      if (raw && typeof raw === 'object') {
+        r.milestones = raw.milestones && typeof raw.milestones === 'object' ? raw.milestones : {};
+        r.milestoneTs = raw.milestoneTs && typeof raw.milestoneTs === 'object' ? raw.milestoneTs : {};
+        r.logs = Array.isArray(raw.logs) ? raw.logs : [];
+        r.runDurationMs = typeof raw.runDurationMs === 'number' ? raw.runDurationMs : null;
+        r.runDurationText = typeof raw.runDurationText === 'string' ? raw.runDurationText : '';
+      }
+      syncRunDurationFor(r);
+      return r;
+    }
+
+    function trimHistory() {
+      if (!Array.isArray(state.history)) {
+        state.history = [];
+        return;
+      }
+      if (state.history.length > MAX_PAST_CASES) {
+        state.history = state.history.slice(0, MAX_PAST_CASES);
+      }
+    }
+
+    function getActiveRun() {
+      if (viewingHistoryIndex !== null && state.history[viewingHistoryIndex]) {
+        return state.history[viewingHistoryIndex];
+      }
+      return state.current;
+    }
+
+    function isPastMode() {
+      return viewingHistoryIndex !== null && Boolean(state.history[viewingHistoryIndex]);
+    }
+
+    function canEditActiveRun() {
+      return !config.isLocked && !isPastMode();
+    }
+
+    function applyLockAndModeUI() {
+      const past = isPastMode();
+      document.body.classList.toggle('is-locked', config.isLocked);
+      document.body.classList.toggle('is-viewing-past', past);
+
+      const lockBtn = document.getElementById('lock-toggle-btn');
+      if (lockBtn) {
+        lockBtn.classList.toggle('locked-btn', config.isLocked);
+        lockBtn.textContent = config.isLocked ? '🔒 ロック中' : '🔓 解除中';
+      }
+
+      const navInfo = document.getElementById('case-nav-info');
+      const prevBtn = document.getElementById('prev-case-btn');
+      const nextBtn = document.getElementById('next-case-btn');
+      const returnBtn = document.getElementById('return-current-btn');
+      const bannerText = document.getElementById('banner-text');
+      const bannerUnlockBtn = document.getElementById('banner-unlock-btn');
+
+      if (navInfo) {
+        if (past) {
+          navInfo.textContent = `過去現場を表示中（${viewingHistoryIndex + 1} / ${state.history.length}件・閲覧専用）`;
+          navInfo.classList.add('is-past');
+        } else {
+          navInfo.textContent = `現在の出動（過去保存: ${state.history.length} / ${MAX_PAST_CASES}現場）`;
+          navInfo.classList.remove('is-past');
+        }
+      }
+
+      if (prevBtn) {
+        const nextIdx = viewingHistoryIndex === null ? 0 : viewingHistoryIndex + 1;
+        prevBtn.disabled = nextIdx >= state.history.length;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = viewingHistoryIndex === null;
+      }
+      if (returnBtn) {
+        returnBtn.style.display = past ? 'inline-block' : 'none';
+      }
+
+      if (bannerText && bannerUnlockBtn) {
+        if (past) {
+          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を閲覧中です（編集不可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
+          bannerUnlockBtn.style.display = 'none';
+        } else {
+          bannerText.innerHTML = `🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">${escapeHtml(config.unitId)}</strong>）`;
+          bannerUnlockBtn.style.display = 'inline-block';
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
     }
 
     function loadConfigAndQuery() {
@@ -727,8 +990,7 @@
         config.isLocked = true;
       }
 
-      document.getElementById('banner-unit').textContent = config.unitId;
-      applyLockUI();
+      applyLockAndModeUI();
     }
 
     function saveConfigToStorage() {
@@ -740,15 +1002,22 @@
       } catch (e) {}
     }
 
+    function hasAnyRunData(runObj) {
+      if (!runObj) return false;
+      const hasMs = Object.keys(runObj.milestones || {}).length > 0;
+      const hasLogs = Array.isArray(runObj.logs) && runObj.logs.length > 0;
+      return hasMs || hasLogs;
+    }
+
     function loadState() {
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          state.milestones = parsed.milestones || {};
-          state.milestoneTs = parsed.milestoneTs || {};
-          state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          state.current = normalizeRun(parsed.current || parsed);
+          state.history = Array.isArray(parsed.history) ? parsed.history.map(normalizeRun) : [];
           state.updatedAt = parsed.updatedAt || 0;
+          trimHistory();
         }
         const savedQueue = localStorage.getItem(QUEUE_KEY);
         if (savedQueue) {
@@ -778,6 +1047,8 @@
     }
 
     function enqueueSync() {
+      syncRunDurationFor(state.current);
+      trimHistory();
       state.updatedAt = Date.now();
       saveStateLocal();
 
@@ -790,9 +1061,13 @@
         queuedAt: Date.now(),
         payload: {
           unitId: config.unitId,
-          milestones: state.milestones,
-          milestoneTs: state.milestoneTs,
-          logs: state.logs,
+          current: state.current,
+          history: state.history,
+          milestones: state.current.milestones,
+          milestoneTs: state.current.milestoneTs,
+          logs: state.current.logs,
+          runDurationMs: state.current.runDurationMs,
+          runDurationText: state.current.runDurationText,
           updatedAt: state.updatedAt
         }
       });
@@ -887,11 +1162,15 @@
 
     function applyRemotePayload(data) {
       if (!data || typeof data !== 'object') return;
-      state.milestones = data.milestones || {};
-      state.milestoneTs = data.milestoneTs || {};
-      state.logs = Array.isArray(data.logs) ? data.logs : [];
+      state.current = normalizeRun(data.current || data);
+      state.history = Array.isArray(data.history) ? data.history.map(normalizeRun) : state.history;
       state.updatedAt = data.updatedAt || Date.now();
+      trimHistory();
+      if (viewingHistoryIndex !== null && viewingHistoryIndex >= state.history.length) {
+        viewingHistoryIndex = null;
+      }
       saveStateLocal();
+      applyLockAndModeUI();
       render();
       updateClockAndElapsed();
     }
@@ -911,6 +1190,16 @@
       return `${y}/${m}/${d} (${days[date.getDay()]})`;
     }
 
+    function formatShortDateTime(ts) {
+      if (!ts || typeof ts !== 'number') return '';
+      const d = new Date(ts);
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      const h = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mo}/${da} ${h}:${mi}`;
+    }
+
     function getElapsedSec(ts) {
       if (!ts) return null;
       return Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -922,16 +1211,6 @@
       const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
       const s = String(diffSec % 60).padStart(2, '0');
       return `${m}:${s}`;
-    }
-
-    function formatRunElapsed(startTs, endTs) {
-      if (!startTs) return '出動経過: --:--:--';
-      const targetEnd = endTs || Date.now();
-      const diffSec = Math.max(0, Math.floor((targetEnd - startTs) / 1000));
-      const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
-      const s = String(diffSec % 60).padStart(2, '0');
-      return `${endTs ? '出動〜帰署' : '出動経過'}: ${h}:${m}:${s}`;
     }
 
     function triggerButtonFlash(type) {
@@ -962,15 +1241,17 @@
       document.getElementById('now-clock').textContent = timeStr;
       document.getElementById('now-date').textContent = formatDate(now);
 
+      const activeRun = getActiveRun();
+
       MILESTONE_DEFS.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
         if (el) {
-          el.textContent = state.milestones[ms.id] || '';
+          el.textContent = activeRun.milestones[ms.id] || '';
         }
       });
 
       Object.keys(ACTION_DEFS).forEach(type => {
-        const items = state.logs.filter(l => l.type === type);
+        const items = activeRun.logs.filter(l => l.type === type);
         const latestTs = items.length > 0 ? items[0].ts : null;
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         if (elapsedEl) {
@@ -984,10 +1265,11 @@
     }
 
     function toggleMilestone(id) {
-      if (config.isLocked) return;
-      if (state.milestones[id]) {
-        delete state.milestones[id];
-        delete state.milestoneTs[id];
+      if (!canEditActiveRun()) return;
+      if (state.current.milestones[id]) {
+        delete state.current.milestones[id];
+        delete state.current.milestoneTs[id];
+        syncRunDurationFor(state.current);
         render();
         updateClockAndElapsed();
         enqueueSync();
@@ -995,8 +1277,9 @@
       }
       const now = new Date();
       const nowStr = formatTime(now);
-      state.milestones[id] = nowStr;
-      state.milestoneTs[id] = now.getTime();
+      state.current.milestones[id] = nowStr;
+      state.current.milestoneTs[id] = now.getTime();
+      syncRunDurationFor(state.current);
       triggerFeedback('rgba(34, 197, 94, 0.35)', null);
       render();
       updateClockAndElapsed();
@@ -1005,20 +1288,21 @@
 
     function clearMilestone(e, id) {
       e.stopPropagation();
-      if (config.isLocked) return;
-      delete state.milestones[id];
-      delete state.milestoneTs[id];
+      if (!canEditActiveRun()) return;
+      delete state.current.milestones[id];
+      delete state.current.milestoneTs[id];
+      syncRunDurationFor(state.current);
       render();
       updateClockAndElapsed();
       enqueueSync();
     }
 
     function recordAction(type) {
-      if (config.isLocked) return;
+      if (!canEditActiveRun()) return;
       const now = new Date();
       const nowStr = formatTime(now);
       const def = ACTION_DEFS[type];
-      state.logs.unshift({
+      state.current.logs.unshift({
         id: Date.now() + Math.random(),
         ts: now.getTime(),
         type: type,
@@ -1032,37 +1316,161 @@
     }
 
     function deleteLog(id) {
-      if (config.isLocked) return;
-      state.logs = state.logs.filter(item => item.id !== id);
+      if (!canEditActiveRun()) return;
+      state.current.logs = state.current.logs.filter(item => item.id !== id);
       render();
       updateClockAndElapsed();
       enqueueSync();
     }
 
+    function startNextRun() {
+      if (!canEditActiveRun()) return;
+      if (!hasAnyRunData(state.current)) {
+        alert('現在の出動データが空のため、次の出動へ進む必要はありません。');
+        return;
+      }
+      if (!confirm('現在の出動を過去30現場リストに保存し、次の出動（新規）へ進みますか？')) return;
+
+      syncRunDurationFor(state.current);
+      const snapshot = normalizeRun({
+        ...state.current,
+        savedAt: Date.now(),
+        milestones: { ...state.current.milestones },
+        milestoneTs: { ...state.current.milestoneTs },
+        logs: [...state.current.logs]
+      });
+
+      state.history.unshift(snapshot);
+      trimHistory();
+      state.current = createEmptyRun();
+      viewingHistoryIndex = null;
+
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function stepHistory(delta) {
+      if (state.history.length === 0) return;
+      if (viewingHistoryIndex === null) {
+        if (delta < 0) {
+          viewingHistoryIndex = 0;
+        }
+      } else {
+        const nextIdx = viewingHistoryIndex - delta;
+        if (nextIdx < 0) {
+          viewingHistoryIndex = null;
+        } else if (nextIdx < state.history.length) {
+          viewingHistoryIndex = nextIdx;
+        }
+      }
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function selectCaseFromList(historyIdx) {
+      if (historyIdx === null) {
+        viewingHistoryIndex = null;
+      } else if (historyIdx >= 0 && historyIdx < state.history.length) {
+        viewingHistoryIndex = historyIdx;
+      }
+      closeCaseListModal();
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function returnToCurrentRun() {
+      viewingHistoryIndex = null;
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+    }
+
+    function buildCaseSummaryItem(runObj, historyIdx) {
+      const isCurrent = historyIdx === null;
+      const isSelected = viewingHistoryIndex === historyIdx;
+      const startText = runObj.milestones.dispatch || '--:--:--';
+      const endText = runObj.milestones.returnToStation || '--:--:--';
+      const durationText = runObj.runDurationText || '未完了';
+      const actionCount = Array.isArray(runObj.logs) ? runObj.logs.length : 0;
+      const dateRef = runObj.milestoneTs.dispatch || runObj.savedAt || (runObj.logs[0] && runObj.logs[0].ts) || null;
+      const dateLabel = formatShortDateTime(dateRef);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'case-list-item' + (isSelected ? ' is-selected' : '');
+      btn.onclick = () => selectCaseFromList(historyIdx);
+
+      const titleLabel = isCurrent ? '現在の出動' : `過去 #${historyIdx + 1}`;
+      const badgeText = isCurrent ? '進行中 / 最新' : (dateLabel || '保存済み');
+
+      btn.innerHTML = `
+        <div class="case-list-top">
+          <span>${titleLabel}</span>
+          <span class="case-tag ${isCurrent ? 'current' : ''}">${escapeHtml(badgeText)}</span>
+        </div>
+        <div class="case-list-meta">
+          <span>出動 ${escapeHtml(startText)} → 帰署 ${escapeHtml(endText)}</span>
+          <span class="case-duration">所要: ${escapeHtml(durationText)}</span>
+        </div>
+        <div class="case-list-meta">
+          <span>処置記録: ${actionCount}件</span>
+          <span>${isSelected ? '表示中' : 'タップで表示'}</span>
+        </div>
+      `;
+      return btn;
+    }
+
+    function openCaseListModal() {
+      const container = document.getElementById('case-list-container');
+      container.innerHTML = '';
+      container.appendChild(buildCaseSummaryItem(state.current, null));
+      state.history.forEach((item, idx) => {
+        container.appendChild(buildCaseSummaryItem(item, idx));
+      });
+      document.getElementById('case-list-modal').classList.add('open');
+    }
+
+    function closeCaseListModal() {
+      document.getElementById('case-list-modal').classList.remove('open');
+    }
+
     function resetAll() {
-      if (config.isLocked) return;
-      if (!confirm('すべての時刻と履歴をリセットしますか？')) return;
-      state = { milestones: {}, milestoneTs: {}, logs: [], updatedAt: Date.now() };
+      if (!canEditActiveRun()) return;
+      if (!confirm('現在の出動データと過去30現場の保存リストをすべてリセットしますか？')) return;
+      state = {
+        current: createEmptyRun(),
+        history: [],
+        updatedAt: Date.now()
+      };
+      viewingHistoryIndex = null;
+      applyLockAndModeUI();
       render();
       updateClockAndElapsed();
       enqueueSync();
     }
 
     function copyLogs() {
+      const targetRun = getActiveRun();
       const lines = [];
       if (config.unitId) {
         lines.push(`隊ID: ${config.unitId}`);
       }
+      if (isPastMode()) {
+        lines.push(`区分: 過去現場 (${viewingHistoryIndex + 1}件目)`);
+      }
       MILESTONE_DEFS.forEach(ms => {
-        if (state.milestones[ms.id]) {
-          lines.push(`${ms.label}: ${state.milestones[ms.id]}`);
+        if (targetRun.milestones[ms.id]) {
+          lines.push(`${ms.label}: ${targetRun.milestones[ms.id]}`);
         }
       });
-      if (state.milestoneTs.dispatch) {
-        const endTs = state.milestoneTs.returnToStation || null;
-        lines.push(formatRunElapsed(state.milestoneTs.dispatch, endTs));
+      if (targetRun.runDurationText) {
+        lines.push(`救急出動〜帰署: ${targetRun.runDurationText}`);
       }
-      const actionLogs = state.logs.filter(item => item.type !== 'ms');
+      const actionLogs = targetRun.logs.filter(item => item.type !== 'ms');
       if (lines.length > 0 && actionLogs.length > 0) {
         lines.push('---');
       }
@@ -1094,7 +1502,7 @@
       config.dbUrl = document.getElementById('input-db-url').value.trim().replace(/\/+$/, '');
       config.unitId = document.getElementById('input-unit-id').value.trim() || 'AMBULANCE-01';
       saveConfigToStorage();
-      document.getElementById('banner-unit').textContent = config.unitId;
+      applyLockAndModeUI();
       closeSettingsModal();
       startRealtimeStream();
     }
@@ -1121,20 +1529,22 @@
 
     function toggleLockMode() {
       config.isLocked = !config.isLocked;
-      applyLockUI();
+      applyLockAndModeUI();
     }
 
     function unlockMode() {
+      if (isPastMode()) return;
       config.isLocked = false;
-      applyLockUI();
+      applyLockAndModeUI();
     }
 
     function render() {
+      const activeRun = getActiveRun();
       const container = document.getElementById('milestones-container');
       container.innerHTML = '';
 
       MILESTONE_DEFS.forEach(ms => {
-        const lockedTime = state.milestones[ms.id];
+        const lockedTime = activeRun.milestones[ms.id];
         const row = document.createElement('div');
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
         row.onclick = () => toggleMilestone(ms.id);
@@ -1153,7 +1563,7 @@
       });
 
       Object.keys(ACTION_DEFS).forEach(type => {
-        const items = state.logs.filter(l => l.type === type);
+        const items = activeRun.logs.filter(l => l.type === type);
         const countEl = document.getElementById(`count-${type}`);
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
@@ -1174,7 +1584,7 @@
 
         if (colLogEl) {
           colLogEl.innerHTML = '';
-          items.slice(0, MAX_COL_LOGS).forEach((item, idx) => {
+          items.forEach((item, idx) => {
             const line = document.createElement('div');
             line.className = 'col-log-item';
             line.innerHTML = `
@@ -1200,6 +1610,7 @@
 
     loadConfigAndQuery();
     loadState();
+    applyLockAndModeUI();
     render();
     updateClockAndElapsed();
     startRealtimeStream();
