@@ -376,8 +376,8 @@
       display: inline-block;
     }
 
-    /* 過去閲覧中も編集ボタンは表示（グレーのまま操作可能） */
-    body.is-viewing-past .milestone-row.locked .ms-edit-btn {
+    /* 過去閲覧中は未記入・打刻済みを問わず「編集」ボタンを表示（グレーのまま操作可能） */
+    body.is-viewing-past .ms-edit-btn {
       display: inline-block !important;
       background: #273244;
       border: 1.5px solid #64748b;
@@ -645,7 +645,7 @@
       background: #18202c;
       border-color: #475569;
       box-shadow: none;
-      cursor: not-allowed;
+      cursor: pointer;
       opacity: 1;
     }
 
@@ -1019,7 +1019,7 @@
     </div>
   </div>
 
-  <!-- 画面最下部の控えめな共有設定ボタン -->
+  <!-- 画面最下部の控えめな共有設定エリア -->
   <div class="bottom-utility-bar">
     <button type="button" class="btn-subtle-settings" onclick="openSettingsModal()">共有設定</button>
   </div>
@@ -1277,7 +1277,7 @@
 
       if (navInfo) {
         if (past) {
-          navInfo.textContent = `過去現場を表示中（${viewingHistoryIndex + 1} / ${state.history.length}件・動態編集可）`;
+          navInfo.textContent = `過去現場を表示中（${viewingHistoryIndex + 1} / ${state.history.length}件・動態入力・編集可）`;
           navInfo.classList.add('is-past');
         } else {
           navInfo.textContent = `現在の出動（過去保存: ${state.history.length} / ${MAX_PAST_CASES}現場）`;
@@ -1310,7 +1310,7 @@
 
       if (bannerText && bannerUnlockBtn) {
         if (past) {
-          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（動態の「編集」可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
+          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（動態の入力・編集可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
           bannerUnlockBtn.style.display = 'none';
         } else {
           bannerText.innerHTML = `🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">${escapeHtml(config.unitId)}</strong>）`;
@@ -1645,6 +1645,14 @@
       return true;
     }
 
+    function onMilestoneRowClick(event, id) {
+      if (isPastMode()) {
+        openMilestoneEditModal(event, id);
+        return;
+      }
+      toggleMilestone(id);
+    }
+
     function toggleMilestone(id) {
       if (!canEditActiveRun()) return;
       if (state.current.milestones[id]) {
@@ -1697,7 +1705,7 @@
     }
 
     function openMilestoneEditModal(e, msId) {
-      e.stopPropagation();
+      if (e && e.stopPropagation) e.stopPropagation();
       const past = isPastMode();
       if (!past && config.isLocked) return;
 
@@ -1708,7 +1716,9 @@
       const existingStr = targetRun.milestones[msId];
       const existingTs = targetRun.milestoneTs ? targetRun.milestoneTs[msId] : null;
       const refTs = existingTs || getRunReferenceTimestamp(targetRun) || Date.now();
-      const parts = parseHmsParts(existingStr, refTs);
+      const parts = existingStr
+        ? parseHmsParts(existingStr, refTs)
+        : { h: 0, m: 0, s: 0 };
 
       editContext = {
         msId,
@@ -1719,7 +1729,7 @@
         s: parts.s
       };
 
-      document.getElementById('ms-edit-title').textContent = `${msDef.label} の時刻調整`;
+      document.getElementById('ms-edit-title').textContent = `${msDef.label} の時刻${existingStr ? '調整' : '入力'}`;
       document.getElementById('ms-edit-target-info').textContent = past
         ? `対象: 過去 #${viewingHistoryIndex + 1}（${formatJapaneseYearMonthDay(refTs)}）`
         : '対象: 現在の出動';
@@ -2033,7 +2043,7 @@
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
         row.dataset.msId = ms.id;
         row.dataset.msGroup = ms.group || '';
-        row.onclick = () => toggleMilestone(ms.id);
+        row.onclick = (e) => onMilestoneRowClick(e, ms.id);
 
         row.innerHTML = `
           <div class="ms-left">
@@ -2042,7 +2052,7 @@
           </div>
           <div class="ms-right">
             <span class="ms-time" id="time-${ms.id}">${lockedTime || ''}</span>
-            <button type="button" class="ms-edit-btn" onclick="openMilestoneEditModal(event, '${ms.id}')">編集</button>
+            <button type="button" class="ms-edit-btn" onclick="openMilestoneEditModal(event, '${ms.id}')">${lockedTime ? '編集' : '入力'}</button>
           </div>
         `;
         container.appendChild(row);
