@@ -142,6 +142,17 @@
       color: #fff;
     }
 
+    .btn-sm.danger-btn {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    /* 解除中は上部ロックボタンを表示しない */
+    body:not(.is-locked) #lock-toggle-btn {
+      display: none;
+    }
+
     /* 過去30現場ナビゲーションバー */
     .case-nav-bar {
       display: flex;
@@ -162,7 +173,7 @@
     }
 
     .case-nav-info.is-past {
-      color: #7dd3fc;
+      color: #cbd5e1;
     }
 
     .case-nav-actions {
@@ -191,27 +202,42 @@
       display: flex;
     }
 
+    body.is-viewing-past .lock-banner {
+      background: rgba(100, 116, 139, 0.22);
+      border-color: #64748b;
+      color: #cbd5e1;
+    }
+
     body.is-locked .milestone-row,
     body.is-locked .ms-clear,
     body.is-locked .action-btn,
     body.is-locked .col-log-del,
-    body.is-locked .reset-all-btn,
-    body.is-locked .next-run-btn,
-    body.is-viewing-past .milestone-row,
-    body.is-viewing-past .ms-clear,
-    body.is-viewing-past .action-btn,
-    body.is-viewing-past .col-log-del,
-    body.is-viewing-past .reset-all-btn,
-    body.is-viewing-past .next-run-btn {
+    body.is-locked .next-run-btn {
       cursor: not-allowed;
-      opacity: 0.75;
+      opacity: 0.85;
     }
 
     body.is-locked .milestone-row:active,
-    body.is-locked .action-btn:active,
-    body.is-viewing-past .milestone-row:active,
-    body.is-viewing-past .action-btn:active {
+    body.is-locked .action-btn:active {
       transform: none;
+    }
+
+    /* 過去閲覧中の日付ラベル（救急出動ボタンの上） */
+    .past-date-header {
+      display: none;
+      background: #1e293b;
+      border: 1.5px solid #64748b;
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    body.is-viewing-past .past-date-header {
+      display: block;
     }
 
     .milestones {
@@ -294,10 +320,8 @@
 
     body.is-locked .ms-clear,
     body.is-locked .col-log-del,
-    body.is-locked .reset-all-btn,
     body.is-viewing-past .ms-clear,
-    body.is-viewing-past .col-log-del,
-    body.is-viewing-past .reset-all-btn {
+    body.is-viewing-past .col-log-del {
       display: none !important;
     }
 
@@ -334,7 +358,7 @@
       gap: 10px;
       overflow-x: auto;
       overflow-y: visible;
-      padding: 4px 4px 16px;
+      padding: 4px 4px 10px;
       scroll-snap-type: x proximity;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
@@ -539,6 +563,108 @@
       line-height: 1;
     }
 
+    /* ==========================================================
+       過去閲覧中：編集不可がひと目で分かるグレー色デザイン
+       ========================================================== */
+    body.is-viewing-past .next-run-btn,
+    body.is-viewing-past #lock-toggle-btn {
+      background: #1e293b !important;
+      border-color: #475569 !important;
+      color: #64748b !important;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .milestone-row,
+    body.is-viewing-past .milestone-row.locked {
+      background: #18202c;
+      border-color: #475569;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .milestone-row .ms-badge,
+    body.is-viewing-past .milestone-row.locked .ms-badge {
+      background: #64748b;
+      box-shadow: none;
+    }
+
+    body.is-viewing-past .ms-label {
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .ms-time,
+    body.is-viewing-past .milestone-row.locked .ms-time {
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .main-clock-box {
+      background: #18202c;
+      border-color: #475569;
+      box-shadow: none;
+    }
+
+    body.is-viewing-past .now-clock {
+      color: #94a3b8;
+      text-shadow: none;
+    }
+
+    body.is-viewing-past .action-btn,
+    body.is-viewing-past .btn-shock,
+    body.is-viewing-past .btn-drug,
+    body.is-viewing-past .btn-fluid,
+    body.is-viewing-past .btn-intubation,
+    body.is-viewing-past .btn-shock.is-alert-blink {
+      background: #1e293b !important;
+      border: 1.5px solid #475569 !important;
+      color: #94a3b8 !important;
+      box-shadow: none !important;
+      animation: none !important;
+      filter: none !important;
+      transform: none !important;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    body.is-viewing-past .action-stats {
+      background: rgba(15, 23, 42, 0.7);
+      color: #94a3b8;
+    }
+
+    body.is-viewing-past .action-elapsed.is-overdue-blink {
+      animation: none !important;
+      background: transparent !important;
+      color: #94a3b8 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    body.is-viewing-past .col-log-item {
+      background: #18202c;
+      border-color: #475569;
+      color: #94a3b8;
+    }
+
+    /* 画面最下部の控えめな共有設定エリア */
+    .bottom-utility-bar {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .btn-subtle-settings {
+      background: transparent;
+      border: 1px solid rgba(71, 85, 105, 0.55);
+      color: #64748b;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* モーダル共通 */
     .modal-backdrop {
       position: fixed;
@@ -688,9 +814,6 @@
     <div class="top-actions">
       <button type="button" class="btn-sm locked-btn" id="lock-toggle-btn" onclick="toggleLockMode()">🔒 ロック中</button>
       <button type="button" class="btn-sm next-run-btn" onclick="startNextRun()">次の出動</button>
-      <button type="button" class="btn-sm" onclick="openSettingsModal()">共有設定</button>
-      <button type="button" class="btn-sm primary" onclick="copyLogs()">履歴コピー</button>
-      <button type="button" class="btn-sm reset-all-btn" onclick="resetAll()">全リセット</button>
     </div>
   </div>
 
@@ -700,6 +823,7 @@
       <button type="button" class="btn-sm" onclick="openCaseListModal()">一覧から選択</button>
       <button type="button" class="btn-sm" id="prev-case-btn" onclick="stepHistory(-1)">◀ 前の現場</button>
       <button type="button" class="btn-sm" id="next-case-btn" onclick="stepHistory(1)">次の現場 ▶</button>
+      <button type="button" class="btn-sm danger-btn" id="delete-past-btn" onclick="deleteCurrentPastCase()" style="display:none;">1件削除</button>
       <button type="button" class="btn-sm primary" id="return-current-btn" onclick="returnToCurrentRun()" style="display:none;">現在の出動へ</button>
     </div>
   </div>
@@ -708,6 +832,9 @@
     <span id="banner-text">🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">AMBULANCE-01</strong>）</span>
     <button type="button" class="btn-sm primary" id="banner-unlock-btn" onclick="unlockMode()">ロック解除</button>
   </div>
+
+  <!-- 過去閲覧中のみ表示：救急出動ボタン上の「〇年〇月〇日」 -->
+  <div class="past-date-header" id="past-date-header">----年--月--日</div>
 
   <div class="milestones" id="milestones-container"></div>
 
@@ -763,6 +890,11 @@
       </button>
       <div id="log-intubation" class="col-log"></div>
     </div>
+  </div>
+
+  <!-- 画面最下部の控えめな共有設定ボタン -->
+  <div class="bottom-utility-bar">
+    <button type="button" class="btn-subtle-settings" onclick="openSettingsModal()">共有設定</button>
   </div>
 
   <!-- 過去30現場 一覧選択モーダル -->
@@ -866,6 +998,32 @@
       return `${h}:${m}:${s}`;
     }
 
+    function formatJapaneseYearMonthDay(ts) {
+      if (!ts || typeof ts !== 'number') return '日付不明';
+      const d = new Date(ts);
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function getRunReferenceTimestamp(runObj) {
+      if (!runObj) return null;
+      if (runObj.milestoneTs && typeof runObj.milestoneTs.dispatch === 'number') {
+        return runObj.milestoneTs.dispatch;
+      }
+      if (runObj.milestoneTs) {
+        for (const ms of MILESTONE_DEFS) {
+          if (typeof runObj.milestoneTs[ms.id] === 'number') {
+            return runObj.milestoneTs[ms.id];
+          }
+        }
+      }
+      if (Array.isArray(runObj.logs) && runObj.logs.length > 0) {
+        const lastItem = runObj.logs[runObj.logs.length - 1];
+        if (lastItem && typeof lastItem.ts === 'number') return lastItem.ts;
+      }
+      if (typeof runObj.savedAt === 'number') return runObj.savedAt;
+      return null;
+    }
+
     function syncRunDurationFor(runObj) {
       if (!runObj || !runObj.milestoneTs) return;
       const startTs = runObj.milestoneTs.dispatch;
@@ -926,15 +1084,17 @@
       const lockBtn = document.getElementById('lock-toggle-btn');
       if (lockBtn) {
         lockBtn.classList.toggle('locked-btn', config.isLocked);
-        lockBtn.textContent = config.isLocked ? '🔒 ロック中' : '🔓 解除中';
+        lockBtn.textContent = config.isLocked ? '🔒 ロック中' : '';
       }
 
       const navInfo = document.getElementById('case-nav-info');
       const prevBtn = document.getElementById('prev-case-btn');
       const nextBtn = document.getElementById('next-case-btn');
+      const deletePastBtn = document.getElementById('delete-past-btn');
       const returnBtn = document.getElementById('return-current-btn');
       const bannerText = document.getElementById('banner-text');
       const bannerUnlockBtn = document.getElementById('banner-unlock-btn');
+      const pastDateHeader = document.getElementById('past-date-header');
 
       if (navInfo) {
         if (past) {
@@ -946,12 +1106,24 @@
         }
       }
 
+      if (pastDateHeader) {
+        if (past) {
+          const refTs = getRunReferenceTimestamp(state.history[viewingHistoryIndex]);
+          pastDateHeader.textContent = formatJapaneseYearMonthDay(refTs);
+        } else {
+          pastDateHeader.textContent = '';
+        }
+      }
+
       if (prevBtn) {
         const nextIdx = viewingHistoryIndex === null ? 0 : viewingHistoryIndex + 1;
         prevBtn.disabled = nextIdx >= state.history.length;
       }
       if (nextBtn) {
         nextBtn.disabled = viewingHistoryIndex === null;
+      }
+      if (deletePastBtn) {
+        deletePastBtn.style.display = past ? 'inline-block' : 'none';
       }
       if (returnBtn) {
         returnBtn.style.display = past ? 'inline-block' : 'none';
@@ -1166,8 +1338,12 @@
       state.history = Array.isArray(data.history) ? data.history.map(normalizeRun) : state.history;
       state.updatedAt = data.updatedAt || Date.now();
       trimHistory();
-      if (viewingHistoryIndex !== null && viewingHistoryIndex >= state.history.length) {
-        viewingHistoryIndex = null;
+      if (viewingHistoryIndex !== null) {
+        if (state.history.length === 0) {
+          viewingHistoryIndex = null;
+        } else if (viewingHistoryIndex >= state.history.length) {
+          viewingHistoryIndex = state.history.length - 1;
+        }
       }
       saveStateLocal();
       applyLockAndModeUI();
@@ -1242,6 +1418,7 @@
       document.getElementById('now-date').textContent = formatDate(now);
 
       const activeRun = getActiveRun();
+      const past = isPastMode();
 
       MILESTONE_DEFS.forEach(ms => {
         const el = document.getElementById(`time-${ms.id}`);
@@ -1255,11 +1432,16 @@
         const latestTs = items.length > 0 ? items[0].ts : null;
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         if (elapsedEl) {
-          const diffSec = getElapsedSec(latestTs);
-          elapsedEl.textContent = formatElapsed(latestTs);
-          const threshold = OVERDUE_SEC_BY_TYPE[type];
-          const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
-          elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          if (past) {
+            elapsedEl.textContent = '--:--';
+            elapsedEl.classList.remove('is-overdue-blink');
+          } else {
+            const diffSec = getElapsedSec(latestTs);
+            elapsedEl.textContent = formatElapsed(latestTs);
+            const threshold = OVERDUE_SEC_BY_TYPE[type];
+            const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+            elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          }
         }
       });
     }
@@ -1370,6 +1552,24 @@
       updateClockAndElapsed();
     }
 
+    function deleteCurrentPastCase() {
+      if (!isPastMode()) return;
+      const targetNo = viewingHistoryIndex + 1;
+      if (!confirm(`表示中の過去現場（${targetNo}件目）を1件削除しますか？`)) return;
+
+      state.history.splice(viewingHistoryIndex, 1);
+      if (state.history.length === 0) {
+        viewingHistoryIndex = null;
+      } else if (viewingHistoryIndex >= state.history.length) {
+        viewingHistoryIndex = state.history.length - 1;
+      }
+
+      applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
     function selectCaseFromList(historyIdx) {
       if (historyIdx === null) {
         viewingHistoryIndex = null;
@@ -1396,7 +1596,7 @@
       const endText = runObj.milestones.returnToStation || '--:--:--';
       const durationText = runObj.runDurationText || '未完了';
       const actionCount = Array.isArray(runObj.logs) ? runObj.logs.length : 0;
-      const dateRef = runObj.milestoneTs.dispatch || runObj.savedAt || (runObj.logs[0] && runObj.logs[0].ts) || null;
+      const dateRef = getRunReferenceTimestamp(runObj);
       const dateLabel = formatShortDateTime(dateRef);
 
       const btn = document.createElement('button');
@@ -1436,56 +1636,6 @@
 
     function closeCaseListModal() {
       document.getElementById('case-list-modal').classList.remove('open');
-    }
-
-    function resetAll() {
-      if (!canEditActiveRun()) return;
-      if (!confirm('現在の出動データと過去30現場の保存リストをすべてリセットしますか？')) return;
-      state = {
-        current: createEmptyRun(),
-        history: [],
-        updatedAt: Date.now()
-      };
-      viewingHistoryIndex = null;
-      applyLockAndModeUI();
-      render();
-      updateClockAndElapsed();
-      enqueueSync();
-    }
-
-    function copyLogs() {
-      const targetRun = getActiveRun();
-      const lines = [];
-      if (config.unitId) {
-        lines.push(`隊ID: ${config.unitId}`);
-      }
-      if (isPastMode()) {
-        lines.push(`区分: 過去現場 (${viewingHistoryIndex + 1}件目)`);
-      }
-      MILESTONE_DEFS.forEach(ms => {
-        if (targetRun.milestones[ms.id]) {
-          lines.push(`${ms.label}: ${targetRun.milestones[ms.id]}`);
-        }
-      });
-      if (targetRun.runDurationText) {
-        lines.push(`救急出動〜帰署: ${targetRun.runDurationText}`);
-      }
-      const actionLogs = targetRun.logs.filter(item => item.type !== 'ms');
-      if (lines.length > 0 && actionLogs.length > 0) {
-        lines.push('---');
-      }
-      [...actionLogs].reverse().forEach(item => {
-        lines.push(`${item.time} ${item.label}`);
-      });
-
-      const text = lines.join('\n') || '記録なし';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => alert('タイムスタンプ履歴をコピーしました'))
-          .catch(() => alert(text));
-      } else {
-        alert(text);
-      }
     }
 
     function openSettingsModal() {
@@ -1528,6 +1678,7 @@
     }
 
     function toggleLockMode() {
+      if (isPastMode()) return;
       config.isLocked = !config.isLocked;
       applyLockAndModeUI();
     }
@@ -1540,6 +1691,7 @@
 
     function render() {
       const activeRun = getActiveRun();
+      const past = isPastMode();
       const container = document.getElementById('milestones-container');
       container.innerHTML = '';
 
@@ -1571,15 +1723,20 @@
 
         if (countEl) countEl.textContent = `${items.length}回`;
         if (elapsedEl) {
-          const diffSec = getElapsedSec(items.length > 0 ? items[0].ts : null);
-          elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
-          const threshold = OVERDUE_SEC_BY_TYPE[type];
-          const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
-          elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          if (past) {
+            elapsedEl.textContent = '--:--';
+            elapsedEl.classList.remove('is-overdue-blink');
+          } else {
+            const diffSec = getElapsedSec(items.length > 0 ? items[0].ts : null);
+            elapsedEl.textContent = formatElapsed(items.length > 0 ? items[0].ts : null);
+            const threshold = OVERDUE_SEC_BY_TYPE[type];
+            const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
+            elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
+          }
         }
 
         if (type === 'shock' && btnEl) {
-          btnEl.classList.toggle('is-alert-blink', items.length >= 3);
+          btnEl.classList.toggle('is-alert-blink', !past && items.length >= 3);
         }
 
         if (colLogEl) {
