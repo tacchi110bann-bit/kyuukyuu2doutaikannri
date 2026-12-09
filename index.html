@@ -33,6 +33,11 @@
       gap: 10px;
     }
 
+    /* 通信指令室ビュー（?view=dispatch）：処置ボタンと経歴・経過時間を非表示 */
+    body.view-dispatch .actions-grid {
+      display: none !important;
+    }
+
     #flash-overlay {
       position: fixed;
       inset: 0;
@@ -264,6 +269,19 @@
       cursor: pointer;
     }
 
+    /* 現在の出動の「救急出動」行：縁の色でわかりやすく識別 */
+    body:not(.is-viewing-past) .milestone-row[data-ms-id="dispatch"] {
+      border: 2px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.11);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+
+    body:not(.is-viewing-past) .milestone-row[data-ms-id="dispatch"].locked {
+      border: 2px solid #38bdf8;
+      background: rgba(34, 197, 94, 0.16);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
     .milestone-row.locked {
       border-color: #22c55e;
       background: rgba(34, 197, 94, 0.14);
@@ -280,6 +298,11 @@
       height: 10px;
       border-radius: 50%;
       background: #475569;
+    }
+
+    body:not(.is-viewing-past) .milestone-row[data-ms-id="dispatch"]:not(.locked) .ms-badge {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
     }
 
     .milestone-row.locked .ms-badge {
@@ -332,27 +355,37 @@
       display: none !important;
     }
 
-    /* メイン時計（上下文字なし・低背化） */
+    /* メイン時計（アピール強化・視認性アップ） */
     .main-clock-box {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      border: 2px solid #38bdf8;
-      border-radius: 14px;
-      padding: 6px 14px;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      gap: 2px;
+      background: linear-gradient(180deg, #172554 0%, #0f172a 100%);
+      border: 2.5px solid #38bdf8;
+      border-radius: 16px;
+      padding: 8px 16px 10px;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.34), 0 0 8px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .main-clock-tag {
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #7dd3fc;
+      line-height: 1.1;
     }
 
     .now-clock {
-      font-size: 2.75rem;
+      font-size: 3.05rem;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.06em;
       color: #ffffff;
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
-      line-height: 1.0;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.9), 0 2px 4px rgba(0, 0, 0, 0.5);
+      line-height: 1.02;
       text-align: center;
     }
 
@@ -586,6 +619,7 @@
     body.is-viewing-past .milestone-row.locked {
       background: #18202c;
       border-color: #475569;
+      box-shadow: none;
       cursor: not-allowed;
       opacity: 1;
     }
@@ -835,6 +869,7 @@
   <div class="milestones" id="milestones-container"></div>
 
   <div class="main-clock-box">
+    <span class="main-clock-tag">現在時刻</span>
     <div class="now-clock" id="now-clock">00:00:00</div>
   </div>
 
@@ -977,7 +1012,8 @@
     let config = {
       dbUrl: '',
       unitId: 'AMBULANCE-01',
-      isLocked: true
+      isLocked: true,
+      viewMode: ''
     };
 
     let syncQueue = [];
@@ -1076,6 +1112,7 @@
       const past = isPastMode();
       document.body.classList.toggle('is-locked', config.isLocked);
       document.body.classList.toggle('is-viewing-past', past);
+      document.body.classList.toggle('view-dispatch', config.viewMode === 'dispatch');
 
       const lockBtn = document.getElementById('lock-toggle-btn');
       if (lockBtn) {
@@ -1152,6 +1189,7 @@
       const params = new URLSearchParams(window.location.search);
       if (params.get('db')) config.dbUrl = params.get('db').replace(/\/+$/, '');
       if (params.get('unit')) config.unitId = params.get('unit');
+      config.viewMode = params.get('view') || '';
       if (params.get('unlock') === '1') {
         config.isLocked = false;
       } else {
@@ -1667,6 +1705,7 @@
     function buildDispatchUrl() {
       const url = new URL(window.location.href);
       url.searchParams.set('unit', config.unitId || 'AMBULANCE-01');
+      url.searchParams.set('view', 'dispatch');
       if (config.dbUrl) {
         url.searchParams.set('db', config.dbUrl);
       }
@@ -1677,10 +1716,10 @@
       const shareUrl = buildDispatchUrl();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl)
-          .then(() => alert('共有用URLをコピーしました'))
-          .catch(() => prompt('共有用URLをコピーしてください:', shareUrl));
+          .then(() => alert('指令室用URLをコピーしました'))
+          .catch(() => prompt('指令室用URLをコピーしてください:', shareUrl));
       } else {
-        prompt('共有用URLをコピーしてください:', shareUrl);
+        prompt('指令室用URLをコピーしてください:', shareUrl);
       }
     }
 
@@ -1706,6 +1745,7 @@
         const lockedTime = activeRun.milestones[ms.id];
         const row = document.createElement('div');
         row.className = 'milestone-row' + (lockedTime ? ' locked' : '');
+        row.dataset.msId = ms.id;
         row.onclick = () => toggleMilestone(ms.id);
 
         row.innerHTML = `
@@ -1781,4 +1821,4 @@
     setInterval(updateClockAndElapsed, 250);
   </script>
 </body>
-</html>
+</html
