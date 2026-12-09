@@ -222,22 +222,29 @@
       transform: none;
     }
 
-    /* 過去閲覧中の日付ラベル（救急出動ボタンの上） */
+    /* 過去閲覧中の日付ラベル（救急出動ボタンの上・目立つ背景色） */
     .past-date-header {
       display: none;
-      background: #1e293b;
-      border: 1.5px solid #64748b;
-      color: #cbd5e1;
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.98rem;
-      font-weight: 800;
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border: 2px solid #fbbf24;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 1.12rem;
+      font-weight: 900;
       text-align: center;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
     }
 
     body.is-viewing-past .past-date-header {
       display: block;
+    }
+
+    /* 過去閲覧中はメイン時計を削除（非表示） */
+    body.is-viewing-past .main-clock-box {
+      display: none;
     }
 
     .milestones {
@@ -598,17 +605,6 @@
       color: #94a3b8;
     }
 
-    body.is-viewing-past .main-clock-box {
-      background: #18202c;
-      border-color: #475569;
-      box-shadow: none;
-    }
-
-    body.is-viewing-past .now-clock {
-      color: #94a3b8;
-      text-shadow: none;
-    }
-
     body.is-viewing-past .action-btn,
     body.is-viewing-past .btn-shock,
     body.is-viewing-past .btn-drug,
@@ -922,7 +918,7 @@
       </div>
       <p class="modal-hint">
         ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
-        ・1出動の処置履歴は件数制限なしでそのまま保存され、「次の出動」を押すと過去30現場リストへ保存されます。
+        ・1出動の処置履歴は件数制限なしでそのまま保存され、「帰署（保存）」打刻または「次の出動」で過去30現場リストへ保存されます。
       </p>
       <div class="modal-actions">
         <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
@@ -949,7 +945,7 @@
       { id: 'departure',         label: '現場離脱' },
       { id: 'hospital',          label: '病院到着' },
       { id: 'hospitalDeparture', label: '病院引揚' },
-      { id: 'returnToStation',   label: '帰署' }
+      { id: 'returnToStation',   label: '帰署（保存）' }
     ];
 
     const ACTION_DEFS = {
@@ -1446,6 +1442,23 @@
       });
     }
 
+    function archiveCurrentRunToHistory() {
+      if (!hasAnyRunData(state.current)) return false;
+      syncRunDurationFor(state.current);
+      const snapshot = normalizeRun({
+        ...state.current,
+        savedAt: Date.now(),
+        milestones: { ...state.current.milestones },
+        milestoneTs: { ...state.current.milestoneTs },
+        logs: [...state.current.logs]
+      });
+      state.history.unshift(snapshot);
+      trimHistory();
+      state.current = createEmptyRun();
+      viewingHistoryIndex = null;
+      return true;
+    }
+
     function toggleMilestone(id) {
       if (!canEditActiveRun()) return;
       if (state.current.milestones[id]) {
@@ -1463,6 +1476,12 @@
       state.current.milestoneTs[id] = now.getTime();
       syncRunDurationFor(state.current);
       triggerFeedback('rgba(34, 197, 94, 0.35)', null);
+
+      if (id === 'returnToStation') {
+        archiveCurrentRunToHistory();
+      }
+
+      applyLockAndModeUI();
       render();
       updateClockAndElapsed();
       enqueueSync();
@@ -1513,19 +1532,7 @@
       }
       if (!confirm('現在の出動を過去30現場リストに保存し、次の出動（新規）へ進みますか？')) return;
 
-      syncRunDurationFor(state.current);
-      const snapshot = normalizeRun({
-        ...state.current,
-        savedAt: Date.now(),
-        milestones: { ...state.current.milestones },
-        milestoneTs: { ...state.current.milestoneTs },
-        logs: [...state.current.logs]
-      });
-
-      state.history.unshift(snapshot);
-      trimHistory();
-      state.current = createEmptyRun();
-      viewingHistoryIndex = null;
+      archiveCurrentRunToHistory();
 
       applyLockAndModeUI();
       render();
@@ -1613,7 +1620,7 @@
           <span class="case-tag ${isCurrent ? 'current' : ''}">${escapeHtml(badgeText)}</span>
         </div>
         <div class="case-list-meta">
-          <span>出動 ${escapeHtml(startText)} → 帰署 ${escapeHtml(endText)}</span>
+          <span>出動 ${escapeHtml(startText)} → 帰署（保存） ${escapeHtml(endText)}</span>
           <span class="case-duration">所要: ${escapeHtml(durationText)}</span>
         </div>
         <div class="case-list-meta">
