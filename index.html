@@ -1680,7 +1680,7 @@
 
     function getMilestoneDisplayLabel(msDef, isPast) {
       if (isPast && msDef.id === 'returnToStation') {
-        return '帰  署';
+        return '帰署';
       }
       return msDef.label;
     }
@@ -1927,7 +1927,7 @@
 
       const titleLabel = isCurrent ? '現在の出動' : `過去 #${historyIdx + 1}`;
       const badgeText = isCurrent ? '進行中 / 最新' : (dateLabel || '保存済み');
-      const returnLabel = isCurrent ? '帰署（保存）' : '帰  署';
+      const returnLabel = isCurrent ? '帰署（保存）' : '帰署';
 
       btn.innerHTML = `
         <div class="case-list-top">
