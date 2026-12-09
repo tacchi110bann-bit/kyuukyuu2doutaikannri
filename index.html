@@ -358,20 +358,16 @@
       display: none !important;
     }
 
-    /* メイン時計：高さ抑制＋下地色変更で強調（数字サイズは維持） */
+    /* メイン時計：べた塗の一色・高さ抑制（数字サイズは維持） */
     .main-clock-box {
       position: relative;
       display: flex;
       justify-content: center;
       align-items: center;
-      background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 55%, #0f172a 100%);
-      border: 2.5px solid #67e8f9;
-      border-radius: 16px;
+      background-color: #0284c7;
+      border: 2px solid #7dd3fc;
+      border-radius: 14px;
       padding: 5px 14px;
-      box-shadow:
-        0 0 28px rgba(34, 211, 238, 0.48),
-        0 0 10px rgba(56, 189, 248, 0.42),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
     .now-clock {
@@ -380,10 +376,6 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.06em;
       color: #ffffff;
-      text-shadow:
-        0 0 20px rgba(103, 232, 249, 0.95),
-        0 0 8px rgba(56, 189, 248, 0.85),
-        0 2px 5px rgba(0, 0, 0, 0.65);
       line-height: 1.0;
       text-align: center;
     }
@@ -1701,13 +1693,14 @@
     }
 
     function buildDispatchUrl() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('unit', config.unitId || 'AMBULANCE-01');
-      url.searchParams.set('view', 'dispatch');
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      const params = new URLSearchParams();
+      params.set('unit', config.unitId || 'AMBULANCE-01');
+      params.set('view', 'dispatch');
       if (config.dbUrl) {
-        url.searchParams.set('db', config.dbUrl);
+        params.set('db', config.dbUrl.replace(/\/+$/, ''));
       }
-      return url.toString();
+      return `${baseUrl}?${params.toString()}`;
     }
 
     function copyDispatchUrl() {
