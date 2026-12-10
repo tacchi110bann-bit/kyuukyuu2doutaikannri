@@ -465,26 +465,6 @@
       border: 1.5px solid #f87171;
     }
 
-    .btn-shock.is-alert-blink {
-      border: 2px solid #fde047;
-      animation: shockAlertBlink 0.75s ease-in-out infinite alternate;
-    }
-
-    @keyframes shockAlertBlink {
-      0% {
-        background: linear-gradient(135deg, #b91c1c, #7f1d1d);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-        transform: scale(1);
-        filter: brightness(0.96);
-      }
-      100% {
-        background: linear-gradient(135deg, #ef4444, #b91c1c);
-        box-shadow: 0 0 14px rgba(253, 224, 71, 0.45), 0 0 18px rgba(239, 68, 68, 0.55);
-        transform: scale(1.01);
-        filter: brightness(1.12);
-      }
-    }
-
     .btn-fluid {
       background: linear-gradient(135deg, #2563eb, #1e40af);
       border: 1.5px solid #60a5fa;
@@ -555,6 +535,13 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       line-height: 1.1;
+    }
+
+    .action-count.is-count-blink {
+      padding: 1px 7px;
+      border-radius: 8px;
+      color: #ffffff;
+      animation: overdueElapsedBlink 0.42s infinite alternate;
     }
 
     .action-elapsed.is-overdue-blink {
@@ -655,8 +642,7 @@
     body.is-viewing-past .btn-shock,
     body.is-viewing-past .btn-drug,
     body.is-viewing-past .btn-fluid,
-    body.is-viewing-past .btn-intubation,
-    body.is-viewing-past .btn-shock.is-alert-blink {
+    body.is-viewing-past .btn-intubation {
       background: #1e293b !important;
       border: 1.5px solid #475569 !important;
       color: #94a3b8 !important;
@@ -673,6 +659,7 @@
       color: #94a3b8;
     }
 
+    body.is-viewing-past .action-count.is-count-blink,
     body.is-viewing-past .action-elapsed.is-overdue-blink {
       animation: none !important;
       background: transparent !important;
@@ -2058,13 +2045,19 @@
         const countEl = document.getElementById(`count-${type}`);
         const elapsedEl = document.getElementById(`elapsed-${type}`);
         const colLogEl = document.getElementById(`log-${type}`);
-        const btnEl = document.querySelector(`.action-btn[data-type="${type}"]`);
 
         if (colEl) {
           colEl.classList.toggle('has-recorded', hasRecorded);
         }
 
-        if (countEl) countEl.textContent = `${items.length}回`;
+        if (countEl) {
+          countEl.textContent = `${items.length}回`;
+          if (type === 'shock') {
+            countEl.classList.toggle('is-count-blink', !past && !dispatchMode && items.length >= 3);
+          } else {
+            countEl.classList.remove('is-count-blink');
+          }
+        }
         if (elapsedEl) {
           if (past || dispatchMode) {
             elapsedEl.textContent = '--:--';
@@ -2076,10 +2069,6 @@
             const isOverdue = typeof threshold === 'number' && diffSec !== null && diffSec > threshold;
             elapsedEl.classList.toggle('is-overdue-blink', isOverdue);
           }
-        }
-
-        if (type === 'shock' && btnEl) {
-          btnEl.classList.toggle('is-alert-blink', !past && !dispatchMode && items.length >= 3);
         }
 
         if (colLogEl) {
