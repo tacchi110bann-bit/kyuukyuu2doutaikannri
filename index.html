@@ -928,7 +928,7 @@
   </div>
 
   <div class="case-nav-bar">
-    <span class="case-nav-info" id="case-nav-info">現在の出動（過去保存: 0 / 30現場）</span>
+    <span class="case-nav-info" id="case-nav-info">現在の出動（過去保存: 0 / 50現場）</span>
     <div class="case-nav-actions">
       <button type="button" class="btn-sm" onclick="openCaseListModal()">一覧から選択</button>
       <button type="button" class="btn-sm" id="prev-case-btn" onclick="stepHistory(-1)">◀ 前の現場</button>
@@ -1039,7 +1039,7 @@
 
   <div class="modal-backdrop" id="case-list-modal" onclick="if(event.target===this) closeCaseListModal()">
     <div class="modal-card">
-      <h2 class="modal-title">出動一覧（現在 ＋ 過去30現場）</h2>
+      <h2 class="modal-title">出動一覧（現在 ＋ 過去50現場）</h2>
       <div class="case-list-scroll" id="case-list-container"></div>
       <div class="modal-actions">
         <button type="button" class="btn-sm" onclick="closeCaseListModal()">閉じる</button>
@@ -1060,7 +1060,7 @@
       </div>
       <p class="modal-hint">
         ・起動時はデフォルトでロックモード（誤操作防止）になります。打刻したいときは「ロック解除」を押してください。<br />
-        ・1出動の処置履歴は件数制限なしでそのまま保存され、「帰署（保存）」打刻または「次の出動」で過去30現場リストへ保存されます。
+        ・1出動の処置履歴は件数制限なしでそのまま保存され、「帰署（保存）」打刻または「次の出動」で過去50現場リストへ保存されます。
       </p>
       <div class="modal-actions">
         <button type="button" class="btn-sm" onclick="copyDispatchUrl()">指令室用URLコピー</button>
@@ -1074,7 +1074,7 @@
     const STORAGE_KEY = 'ems_dispatch_tracker_v2';
     const QUEUE_KEY = 'ems_dispatch_sync_queue_v2';
     const CONFIG_KEY = 'ems_dispatch_sync_cfg_v1';
-    const MAX_PAST_CASES = 30;
+    const MAX_PAST_CASES = 50;
     const OVERDUE_SEC_BY_TYPE = {
       shock: 120,
       drug: 240
@@ -1849,7 +1849,7 @@
         alert('現在の出動データが空のため、次の出動へ進む必要はありません。');
         return;
       }
-      if (!confirm('現在の出動を過去30現場リストに保存し、次の出動（新規）へ進みますか？')) return;
+      if (!confirm('現在の出動を過去50現場リストに保存し、次の出動（新規）へ進みますか？')) return;
 
       archiveCurrentRunToHistory();
 
