@@ -1697,9 +1697,15 @@
       const existingStr = targetRun.milestones[msId];
       const existingTs = targetRun.milestoneTs ? targetRun.milestoneTs[msId] : null;
       const refTs = existingTs || getRunReferenceTimestamp(targetRun) || Date.now();
-      const parts = existingStr
-        ? parseHmsParts(existingStr, refTs)
-        : { h: 0, m: 0, s: 0 };
+      let parts;
+      if (existingStr) {
+        parts = parseHmsParts(existingStr, refTs);
+      } else if (past) {
+        const now = new Date();
+        parts = { h: now.getHours(), m: now.getMinutes(), s: now.getSeconds() };
+      } else {
+        parts = { h: 0, m: 0, s: 0 };
+      }
 
       editContext = {
         msId,
