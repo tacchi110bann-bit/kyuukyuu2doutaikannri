@@ -466,22 +466,22 @@
     }
 
     .btn-shock.is-alert-blink {
-      border: 3px solid #fef08a;
-      animation: shockAlertBlink 0.45s infinite alternate;
+      border: 2px solid #fde047;
+      animation: shockAlertBlink 0.75s ease-in-out infinite alternate;
     }
 
     @keyframes shockAlertBlink {
       0% {
         background: linear-gradient(135deg, #b91c1c, #7f1d1d);
-        box-shadow: 0 0 8px rgba(254, 240, 138, 0.45), 0 0 14px rgba(220, 38, 38, 0.55);
-        transform: scale(0.99);
-        filter: brightness(0.95);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        transform: scale(1);
+        filter: brightness(0.96);
       }
       100% {
-        background: linear-gradient(135deg, #ff3b30, #dc2626);
-        box-shadow: 0 0 28px rgba(254, 240, 138, 1), 0 0 44px rgba(255, 59, 48, 1);
-        transform: scale(1.03);
-        filter: brightness(1.38);
+        background: linear-gradient(135deg, #ef4444, #b91c1c);
+        box-shadow: 0 0 14px rgba(253, 224, 71, 0.45), 0 0 18px rgba(239, 68, 68, 0.55);
+        transform: scale(1.01);
+        filter: brightness(1.12);
       }
     }
 
