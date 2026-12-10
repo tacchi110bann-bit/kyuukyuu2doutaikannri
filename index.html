@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" translate="no">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -371,9 +371,9 @@
 
     body.is-viewing-past .ms-edit-btn {
       display: inline-block !important;
-      background: #273244;
-      border: 1.5px solid #64748b;
-      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1.5px solid #38bdf8;
+      color: #e0f2fe;
       cursor: pointer;
       opacity: 1;
     }
@@ -632,7 +632,7 @@
       background: #18202c;
       border-color: #475569;
       box-shadow: none;
-      cursor: pointer;
+      cursor: default;
       opacity: 1;
     }
 
@@ -1284,7 +1284,7 @@
 
       if (bannerText && bannerUnlockBtn) {
         if (past) {
-          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（動態の入力・編集可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
+          bannerText.innerHTML = `📁 過去現場（${viewingHistoryIndex + 1}件目）を表示中です（編集/入力ボタンから動態入力・編集可 / 隊ID: <strong>${escapeHtml(config.unitId)}</strong>）`;
           bannerUnlockBtn.style.display = 'none';
         } else {
           bannerText.innerHTML = `🔒 操作ロック中（誤操作防止・閲覧モード / 隊ID: <strong id="banner-unit">${escapeHtml(config.unitId)}</strong>）`;
@@ -1621,7 +1621,6 @@
 
     function onMilestoneRowClick(event, id) {
       if (isPastMode()) {
-        openMilestoneEditModal(event, id);
         return;
       }
       toggleMilestone(id);
