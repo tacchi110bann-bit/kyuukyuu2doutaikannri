@@ -237,6 +237,7 @@
 
     body.is-locked .milestone-row,
     body.is-locked .ms-edit-btn,
+    body.is-locked .ms-cancel-btn,
     body.is-locked .action-btn,
     body.is-locked .col-log-del,
     body.is-locked .next-run-btn {
@@ -289,6 +290,10 @@
       cursor: pointer;
     }
 
+    .milestone-row.locked {
+      cursor: default;
+    }
+
     body:not(.is-viewing-past) .milestone-row[data-ms-group="run"] {
       border: 2px solid #22d3ee;
       background: rgba(34, 211, 238, 0.08);
@@ -337,7 +342,7 @@
     .ms-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .ms-time {
@@ -357,15 +362,31 @@
       border: 1.5px solid #38bdf8;
       color: #e0f2fe;
       border-radius: 9px;
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-size: 0.82rem;
       font-weight: 800;
       display: none;
       cursor: pointer;
       line-height: 1.1;
+      white-space: nowrap;
     }
 
-    .milestone-row.locked .ms-edit-btn {
+    .ms-cancel-btn {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1.5px solid #f87171;
+      color: #fecaca;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: none;
+      cursor: pointer;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .milestone-row.locked .ms-edit-btn,
+    .milestone-row.locked .ms-cancel-btn {
       display: inline-block;
     }
 
@@ -378,7 +399,12 @@
       opacity: 1;
     }
 
+    body.is-viewing-past .ms-cancel-btn {
+      display: none !important;
+    }
+
     body.is-locked .ms-edit-btn,
+    body.is-locked .ms-cancel-btn,
     body.is-locked .col-log-del,
     body.is-viewing-past .col-log-del {
       display: none !important;
@@ -1610,20 +1636,17 @@
       if (isPastMode()) {
         return;
       }
-      toggleMilestone(id);
-    }
-
-    function toggleMilestone(id) {
       if (!canEditActiveRun()) return;
       if (state.current.milestones[id]) {
-        delete state.current.milestones[id];
-        delete state.current.milestoneTs[id];
-        syncRunDurationFor(state.current);
-        render();
-        updateClockAndElapsed();
-        enqueueSync();
         return;
       }
+      recordMilestoneNow(id);
+    }
+
+    function recordMilestoneNow(id) {
+      if (!canEditActiveRun()) return;
+      if (state.current.milestones[id]) return;
+
       const now = new Date();
       const nowStr = formatTime(now);
       state.current.milestones[id] = nowStr;
@@ -1636,6 +1659,19 @@
       }
 
       applyLockAndModeUI();
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function cancelMilestone(e, id) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (!canEditActiveRun()) return;
+      if (!state.current.milestones[id]) return;
+
+      delete state.current.milestones[id];
+      delete state.current.milestoneTs[id];
+      syncRunDurationFor(state.current);
       render();
       updateClockAndElapsed();
       enqueueSync();
@@ -2029,6 +2065,7 @@
           <div class="ms-right">
             <span class="ms-time" id="time-${ms.id}">${lockedTime || ''}</span>
             <button type="button" class="ms-edit-btn" onclick="openMilestoneEditModal(event, '${ms.id}')">${lockedTime ? '編集' : '入力'}</button>
+            <button type="button" class="ms-cancel-btn" onclick="cancelMilestone(event, '${ms.id}')">取消</button>
           </div>
         `;
         container.appendChild(row);
