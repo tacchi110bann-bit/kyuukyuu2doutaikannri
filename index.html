@@ -1107,6 +1107,8 @@
       { id: 'returnToStation',   label: '帰署（保存）', group: 'run' }
     ];
 
+    const MILESTONE_IDS = MILESTONE_DEFS.map(m => m.id);
+
     const ACTION_DEFS = {
       shock:      { label: 'ショック', flash: 'rgba(239, 68, 68, 0.35)' },
       drug:       { label: '薬剤',     flash: 'rgba(16, 185, 129, 0.35)' },
@@ -1154,8 +1156,146 @@
     let retryDelayMs = 2000;
     let sseSource = null;
 
+    // 指令室側（view=dispatch）の「現在の出動」動態通知音管理
+    let dispatchAudioCtx = null;
+    let dispatchAudioUnlocked = false;
+    let dispatchAudioBlockedNotice = false;
+    let lastObservedCurrentSnapshot = null;
+
     function isDispatchView() {
       return config.viewMode === 'dispatch';
+    }
+
+    function getCurrentRunSnapshot(srcState) {
+      const currRun = (srcState && srcState.current) || {};
+      const currMs = currRun.milestones || {};
+      const hist0 = (srcState && Array.isArray(srcState.history) && srcState.history[0]) || null;
+      const hist0Ms = (hist0 && hist0.milestones) || {};
+
+      const currentMap = {};
+      MILESTONE_IDS.forEach(id => {
+        currentMap[id] = Boolean(currMs[id]);
+      });
+
+      return {
+        current: currentMap,
+        hist0SavedAt: hist0 ? (hist0.savedAt || null) : null,
+        hist0ReturnRecorded: Boolean(hist0Ms.returnToStation)
+      };
+    }
+
+    function detectNewlyPressedCurrentMilestones(prevSnap, nextSnap) {
+      if (!prevSnap || !nextSnap) return [];
+      const newlyPressed = [];
+
+      // 「現在の出動」で未打刻→打刻済みになった動態（7種のいずれか）
+      MILESTONE_IDS.forEach(id => {
+        if (!prevSnap.current[id] && nextSnap.current[id]) {
+          newlyPressed.push(id);
+        }
+      });
+
+      // 「現在の出動」で「帰署（保存）」が押されて過去現場（history[0]）へ即保存されたケース
+      const archivedFromCurrentReturn =
+        nextSnap.hist0SavedAt &&
+        nextSnap.hist0SavedAt !== prevSnap.hist0SavedAt &&
+        nextSnap.hist0ReturnRecorded &&
+        !newlyPressed.includes('returnToStation');
+
+      if (archivedFromCurrentReturn) {
+        newlyPressed.push('returnToStation');
+      }
+
+      return newlyPressed;
+    }
+
+    function unlockDispatchAudioIfNeeded() {
+      if (!isDispatchView()) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!dispatchAudioCtx) {
+          dispatchAudioCtx = new AudioCtx();
+        }
+        if (dispatchAudioCtx.state === 'suspended') {
+          dispatchAudioCtx.resume().then(() => {
+            dispatchAudioUnlocked = true;
+            dispatchAudioBlockedNotice = false;
+            updateSyncBadgeStatus();
+          }).catch(() => {});
+        } else if (dispatchAudioCtx.state === 'running') {
+          dispatchAudioUnlocked = true;
+          dispatchAudioBlockedNotice = false;
+        }
+      } catch (e) {}
+    }
+
+    function playMilestoneTone(msId) {
+      if (!isDispatchView()) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!dispatchAudioCtx) {
+          dispatchAudioCtx = new AudioCtx();
+        }
+        if (dispatchAudioCtx.state === 'suspended') {
+          dispatchAudioCtx.resume().catch(() => {});
+        }
+        if (dispatchAudioCtx.state !== 'running') {
+          dispatchAudioBlockedNotice = true;
+          updateSyncBadgeStatus();
+          return;
+        }
+
+        dispatchAudioUnlocked = true;
+        dispatchAudioBlockedNotice = false;
+
+        const now = dispatchAudioCtx.currentTime;
+        const notes = msId === 'returnToStation'
+          ? [
+              { freq: 880, start: 0.00, dur: 0.11 },
+              { freq: 1174.66, start: 0.14, dur: 0.18 }
+            ]
+          : [
+              { freq: 987.77, start: 0.00, dur: 0.14 }
+            ];
+
+        notes.forEach(n => {
+          const osc = dispatchAudioCtx.createOscillator();
+          const gain = dispatchAudioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + n.start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+          osc.connect(gain);
+          gain.connect(dispatchAudioCtx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    function updateSyncBadgeStatus() {
+      if (!config.dbUrl) {
+        setSyncBadge('ローカル保存', '');
+        return;
+      }
+      if (!navigator.onLine) {
+        setSyncBadge(`圏外・再送待機(${syncQueue.length})`, 'warn');
+        return;
+      }
+      if (syncQueue.length > 0) {
+        setSyncBadge(`再送待機(${syncQueue.length})`, 'err');
+        return;
+      }
+      if (isDispatchView() && dispatchAudioBlockedNotice && !dispatchAudioUnlocked) {
+        setSyncBadge('同期済み / 音有効化待ち(クリック)', 'warn');
+        return;
+      }
+      setSyncBadge('同期済み', 'ok');
     }
 
     function formatHmsFromMs(ms) {
@@ -1368,6 +1508,7 @@
           if (Array.isArray(q)) syncQueue = q;
         }
       } catch (e) {}
+      lastObservedCurrentSnapshot = getCurrentRunSnapshot(state);
     }
 
     function saveStateLocal() {
@@ -1394,6 +1535,7 @@
       state.history.forEach(hRun => syncRunDurationFor(hRun));
       trimHistory();
       state.updatedAt = Date.now();
+      lastObservedCurrentSnapshot = getCurrentRunSnapshot(state);
       saveStateLocal();
 
       if (!config.dbUrl) {
@@ -1422,7 +1564,7 @@
     async function flushQueue() {
       if (!config.dbUrl) return;
       if (syncQueue.length === 0) {
-        setSyncBadge(navigator.onLine ? '同期済み' : '圏外(保存済)', navigator.onLine ? 'ok' : 'warn');
+        updateSyncBadgeStatus();
         return;
       }
       if (!navigator.onLine) {
@@ -1446,7 +1588,7 @@
         syncQueue = [];
         retryDelayMs = 2000;
         saveStateLocal();
-        setSyncBadge('同期済み', 'ok');
+        updateSyncBadgeStatus();
       } catch (err) {
         setSyncBadge(`再送待機(${syncQueue.length})`, 'err');
         scheduleRetry();
@@ -1481,7 +1623,7 @@
             const parsed = JSON.parse(e.data);
             if (parsed && parsed.data && (!parsed.data.updatedAt || parsed.data.updatedAt >= state.updatedAt)) {
               applyRemotePayload(parsed.data);
-              setSyncBadge('同期済み', 'ok');
+              updateSyncBadgeStatus();
             }
           } catch (err) {}
         });
@@ -1490,7 +1632,7 @@
             const parsed = JSON.parse(e.data);
             if (parsed && parsed.data) {
               applyRemotePayload({ ...state, ...parsed.data });
-              setSyncBadge('同期済み', 'ok');
+              updateSyncBadgeStatus();
             }
           } catch (err) {}
         });
@@ -1506,10 +1648,21 @@
 
     function applyRemotePayload(data) {
       if (!data || typeof data !== 'object') return;
+      const prevSnap = lastObservedCurrentSnapshot || getCurrentRunSnapshot(state);
+
       state.current = normalizeRun(data.current || data);
       state.history = Array.isArray(data.history) ? data.history.map(normalizeRun) : state.history;
       state.updatedAt = data.updatedAt || Date.now();
       trimHistory();
+
+      const nextSnap = getCurrentRunSnapshot(state);
+      lastObservedCurrentSnapshot = nextSnap;
+
+      const pressedCurrentMilestones = detectNewlyPressedCurrentMilestones(prevSnap, nextSnap);
+      if (pressedCurrentMilestones.length > 0 && isDispatchView()) {
+        playMilestoneTone(pressedCurrentMilestones[pressedCurrentMilestones.length - 1]);
+      }
+
       if (viewingHistoryIndex !== null) {
         if (state.history.length === 0) {
           viewingHistoryIndex = null;
@@ -2146,6 +2299,12 @@
         actionsGridEl.classList.toggle('is-empty-dispatch', dispatchMode && recordedActionTypesCount === 0);
       }
     }
+
+    document.addEventListener('pointerdown', () => {
+      if (isDispatchView()) {
+        unlockDispatchAudioIfNeeded();
+      }
+    }, { passive: true });
 
     window.addEventListener('online', () => {
       flushQueue();
