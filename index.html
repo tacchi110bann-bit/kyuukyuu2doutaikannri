@@ -40,7 +40,8 @@
       display: none !important;
     }
 
-    body.view-dispatch .actions-grid.is-empty-dispatch {
+    body.view-dispatch .actions-grid.is-empty-dispatch,
+    body.view-dispatch .actions-row.is-empty-row {
       display: none !important;
     }
 
@@ -434,24 +435,23 @@
     .actions-grid {
       flex: 1;
       display: flex;
-      flex-direction: row;
-      align-items: flex-start;
+      flex-direction: column;
       gap: 10px;
-      overflow-x: auto;
-      overflow-y: visible;
-      padding: 4px 4px 10px;
-      scroll-snap-type: x proximity;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
+      padding: 4px 2px 10px;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 10px;
     }
 
     .proc-col {
-      flex: 0 0 176px;
-      min-width: 176px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 5px;
-      scroll-snap-align: start;
     }
 
     .action-btn {
@@ -965,48 +965,52 @@
   </div>
 
   <div class="actions-grid" id="actions-grid">
-    <div class="proc-col" data-col-type="shock">
-      <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
-        <span class="action-title">⚡ ショック</span>
-        <div class="action-stats">
-          <span id="count-shock" class="action-count">0回</span>
-          <span id="elapsed-shock" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-shock" class="col-log"></div>
+    <div class="actions-row" id="actions-row-upper">
+      <div class="proc-col" data-col-type="shock">
+        <button type="button" data-type="shock" class="action-btn btn-shock" onclick="recordAction('shock')">
+          <span class="action-title">⚡ ショック</span>
+          <div class="action-stats">
+            <span id="count-shock" class="action-count">0回</span>
+            <span id="elapsed-shock" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-shock" class="col-log"></div>
+      </div>
+
+      <div class="proc-col" data-col-type="drug">
+        <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
+          <span class="action-title">💉 薬剤</span>
+          <div class="action-stats">
+            <span id="count-drug" class="action-count">0回</span>
+            <span id="elapsed-drug" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-drug" class="col-log"></div>
+      </div>
     </div>
 
-    <div class="proc-col" data-col-type="drug">
-      <button type="button" data-type="drug" class="action-btn btn-drug" onclick="recordAction('drug')">
-        <span class="action-title">💉 薬剤</span>
-        <div class="action-stats">
-          <span id="count-drug" class="action-count">0回</span>
-          <span id="elapsed-drug" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-drug" class="col-log"></div>
-    </div>
+    <div class="actions-row" id="actions-row-lower">
+      <div class="proc-col" data-col-type="fluid">
+        <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+          <span class="action-title">💧 輸液</span>
+          <div class="action-stats">
+            <span id="count-fluid" class="action-count">0回</span>
+            <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-fluid" class="col-log"></div>
+      </div>
 
-    <div class="proc-col" data-col-type="fluid">
-      <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
-        <span class="action-title">💧 輸液</span>
-        <div class="action-stats">
-          <span id="count-fluid" class="action-count">0回</span>
-          <span id="elapsed-fluid" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-fluid" class="col-log"></div>
-    </div>
-
-    <div class="proc-col" data-col-type="intubation">
-      <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
-        <span class="action-title">🫁 挿管</span>
-        <div class="action-stats">
-          <span id="count-intubation" class="action-count">0回</span>
-          <span id="elapsed-intubation" class="action-elapsed">--:--</span>
-        </div>
-      </button>
-      <div id="log-intubation" class="col-log"></div>
+      <div class="proc-col" data-col-type="intubation">
+        <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
+          <span class="action-title">🫁 挿管</span>
+          <div class="action-stats">
+            <span id="count-intubation" class="action-count">0回</span>
+            <span id="elapsed-intubation" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-intubation" class="col-log"></div>
+      </div>
     </div>
   </div>
 
@@ -2072,11 +2076,17 @@
       });
 
       let recordedActionTypesCount = 0;
+      let upperRecordedCount = 0;
+      let lowerRecordedCount = 0;
 
       Object.keys(ACTION_DEFS).forEach(type => {
         const items = activeRun.logs.filter(l => l.type === type);
         const hasRecorded = items.length > 0;
-        if (hasRecorded) recordedActionTypesCount++;
+        if (hasRecorded) {
+          recordedActionTypesCount++;
+          if (type === 'shock' || type === 'drug') upperRecordedCount++;
+          if (type === 'fluid' || type === 'intubation') lowerRecordedCount++;
+        }
 
         const colEl = document.querySelector(`.proc-col[data-col-type="${type}"]`);
         const countEl = document.getElementById(`count-${type}`);
@@ -2121,6 +2131,15 @@
           });
         }
       });
+
+      const upperRowEl = document.getElementById('actions-row-upper');
+      const lowerRowEl = document.getElementById('actions-row-lower');
+      if (upperRowEl) {
+        upperRowEl.classList.toggle('is-empty-row', dispatchMode && upperRecordedCount === 0);
+      }
+      if (lowerRowEl) {
+        lowerRowEl.classList.toggle('is-empty-row', dispatchMode && lowerRecordedCount === 0);
+      }
 
       const actionsGridEl = document.getElementById('actions-grid');
       if (actionsGridEl) {
