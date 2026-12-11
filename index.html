@@ -990,17 +990,6 @@
     </div>
 
     <div class="actions-row" id="actions-row-lower">
-      <div class="proc-col" data-col-type="fluid">
-        <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
-          <span class="action-title">💧 輸液</span>
-          <div class="action-stats">
-            <span id="count-fluid" class="action-count">0回</span>
-            <span id="elapsed-fluid" class="action-elapsed">--:--</span>
-          </div>
-        </button>
-        <div id="log-fluid" class="col-log"></div>
-      </div>
-
       <div class="proc-col" data-col-type="intubation">
         <button type="button" data-type="intubation" class="action-btn btn-intubation" onclick="recordAction('intubation')">
           <span class="action-title">🫁 挿管</span>
@@ -1010,6 +999,17 @@
           </div>
         </button>
         <div id="log-intubation" class="col-log"></div>
+      </div>
+
+      <div class="proc-col" data-col-type="fluid">
+        <button type="button" data-type="fluid" class="action-btn btn-fluid" onclick="recordAction('fluid')">
+          <span class="action-title">💧 輸液</span>
+          <div class="action-stats">
+            <span id="count-fluid" class="action-count">0回</span>
+            <span id="elapsed-fluid" class="action-elapsed">--:--</span>
+          </div>
+        </button>
+        <div id="log-fluid" class="col-log"></div>
       </div>
     </div>
   </div>
