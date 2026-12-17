@@ -1348,9 +1348,11 @@
         }
         if (dispatchAudioCtx.state === 'suspended') {
           dispatchAudioCtx.resume().then(() => {
-            dispatchAudioUnlocked = true;
-            dispatchAudioBlockedNotice = false;
-            updateSyncBadgeStatus();
+            if (dispatchAudioCtx.state === 'running') {
+              dispatchAudioUnlocked = true;
+              dispatchAudioBlockedNotice = false;
+              updateSyncBadgeStatus();
+            }
           }).catch(() => {});
         } else if (dispatchAudioCtx.state === 'running') {
           dispatchAudioUnlocked = true;
@@ -2551,6 +2553,9 @@
     render();
     updateClockAndElapsed();
     startRealtimeStream();
+    if (isDispatchView()) {
+      unlockDispatchAudioIfNeeded();
+    }
     setInterval(updateClockAndElapsed, 250);
   </script>
 </body>
