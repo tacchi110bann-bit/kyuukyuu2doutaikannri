@@ -795,6 +795,57 @@
       color: #94a3b8;
     }
 
+    .past-timeline-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--card);
+      border: 1.5px solid #475569;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 2px;
+    }
+
+    body.is-viewing-past:not(.view-dispatch) .past-timeline-box {
+      display: flex;
+    }
+
+    .past-timeline-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+    }
+
+    .past-timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .past-timeline-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #18202c;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .past-timeline-empty {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #94a3b8;
+      padding: 4px 2px;
+    }
+
     .bottom-utility-bar {
       margin-top: auto;
       padding-top: 6px;
@@ -1142,6 +1193,11 @@
         <div id="log-rosc" class="col-log"></div>
       </div>
     </div>
+  </div>
+
+  <div class="past-timeline-box" id="past-timeline-box">
+    <div class="past-timeline-title">時間経過順 処置一覧</div>
+    <div class="past-timeline-list" id="past-timeline-list"></div>
   </div>
 
   <div class="bottom-utility-bar">
@@ -2406,6 +2462,67 @@
       applyLockAndModeUI();
     }
 
+    function renderPastTimeline(runObj) {
+      const listEl = document.getElementById('past-timeline-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      const rawItems = [];
+      const actionLogs = Array.isArray(runObj && runObj.logs) ? runObj.logs : [];
+      const chronologicalLogs = [...actionLogs].reverse();
+      const typeCounts = {};
+
+      chronologicalLogs.forEach((item, idx) => {
+        const type = item.type || 'unknown';
+        typeCounts[type] = (typeCounts[type] || 0) + 1;
+        const def = ACTION_DEFS[type];
+        const label = (def && def.label) || item.label || type;
+        const tsVal = typeof item.ts === 'number' ? item.ts : 0;
+        const timeStr = item.time || (tsVal ? formatTime(new Date(tsVal)) : '--:--:--');
+        rawItems.push({
+          ts: tsVal,
+          order: idx,
+          timeStr,
+          num: typeCounts[type],
+          label
+        });
+      });
+
+      const cycleLogs = Array.isArray(runObj && runObj.cycleLogs) ? runObj.cycleLogs : [];
+      const chronologicalCycles = [...cycleLogs].reverse();
+      chronologicalCycles.forEach((item, idx) => {
+        const tsVal = typeof item.ts === 'number' ? item.ts : 0;
+        const timeStr = item.time || (tsVal ? formatTime(new Date(tsVal)) : '--:--:--');
+        rawItems.push({
+          ts: tsVal,
+          order: chronologicalLogs.length + idx,
+          timeStr,
+          num: idx + 1,
+          label: 'サイクル管理 2分'
+        });
+      });
+
+      rawItems.sort((a, b) => {
+        if (a.ts !== b.ts) return a.ts - b.ts;
+        return a.order - b.order;
+      });
+
+      if (rawItems.length === 0) {
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'past-timeline-empty';
+        emptyEl.textContent = '処置記録はありません';
+        listEl.appendChild(emptyEl);
+        return;
+      }
+
+      rawItems.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'past-timeline-item';
+        row.textContent = `${entry.timeStr} #${entry.num} ${entry.label}`;
+        listEl.appendChild(row);
+      });
+    }
+
     function render() {
       const activeRun = getActiveRun();
       const past = isPastMode();
@@ -2533,6 +2650,10 @@
       const actionsGridEl = document.getElementById('actions-grid');
       if (actionsGridEl) {
         actionsGridEl.classList.toggle('is-empty-dispatch', dispatchMode && recordedActionTypesCount === 0);
+      }
+
+      if (past && !dispatchMode) {
+        renderPastTimeline(activeRun);
       }
     }
 
