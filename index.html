@@ -420,19 +420,20 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      min-height: 60px;
       background-color: #0284c7;
       border: 2px solid #7dd3fc;
       border-radius: 14px;
-      padding: 5px 14px;
+      padding: 7px 14px;
     }
 
     .now-clock {
-      font-size: 3.35rem;
+      font-size: 2.35rem;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.06em;
       color: #ffffff;
-      line-height: 1.0;
+      line-height: 1.05;
       text-align: center;
     }
 
@@ -442,17 +443,19 @@
 
     .cycle-btn {
       width: 100%;
+      min-height: 60px;
       border: 1.5px solid #f59e0b;
       border-radius: 14px;
-      padding: 8px 14px;
+      padding: 7px 14px;
       background: linear-gradient(135deg, #d97706, #92400e);
       color: #ffffff;
       font-weight: 800;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: center;
+      gap: 4px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       transition: transform 0.08s ease;
     }
@@ -462,26 +465,15 @@
     }
 
     .cycle-btn-title {
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       letter-spacing: 0.04em;
       white-space: nowrap;
       line-height: 1.15;
     }
 
-    .cycle-btn-elapsed {
-      font-size: 1.45rem;
-      font-weight: 900;
-      background: rgba(0, 0, 0, 0.42);
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      line-height: 1.1;
-    }
-
     .cycle-btn-elapsed.is-overdue-blink {
-      padding: 3px 12px;
-      border-radius: 999px;
+      padding: 1px 7px;
+      border-radius: 8px;
       color: #ffffff;
       animation: overdueElapsedBlink 0.42s infinite alternate;
     }
@@ -1043,7 +1035,10 @@
   <div class="cycle-btn-box">
     <button type="button" class="cycle-btn" onclick="recordCycleManagement()">
       <span class="cycle-btn-title">⏱ サイクル管理 2分</span>
-      <span id="elapsed-cycle" class="cycle-btn-elapsed">--:--</span>
+      <div class="action-stats">
+        <span id="count-cycle" class="action-count">0回</span>
+        <span id="elapsed-cycle" class="action-elapsed cycle-btn-elapsed">--:--</span>
+      </div>
     </button>
   </div>
 
@@ -1235,6 +1230,7 @@
         milestoneTs: {},
         logs: [],
         cycleStartTs: null,
+        cycleCount: 0,
         runDurationMs: null,
         runDurationText: ''
       };
@@ -1373,11 +1369,11 @@
         notes.forEach(n => {
           const osc = dispatchAudioCtx.createOscillator();
           const gain = dispatchAudioCtx.createGain();
-          osc.type = 'sine';
+          osc.type = 'triangle';
           osc.frequency.setValueAtTime(n.freq, now + n.start);
 
           gain.gain.setValueAtTime(0.0001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(0.22, now + n.start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.85, now + n.start + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
 
           osc.connect(gain);
@@ -1464,6 +1460,9 @@
         r.milestoneTs = raw.milestoneTs && typeof raw.milestoneTs === 'object' ? raw.milestoneTs : {};
         r.logs = Array.isArray(raw.logs) ? raw.logs : [];
         r.cycleStartTs = typeof raw.cycleStartTs === 'number' ? raw.cycleStartTs : null;
+        r.cycleCount = typeof raw.cycleCount === 'number' && raw.cycleCount >= 0
+          ? Math.floor(raw.cycleCount)
+          : (typeof r.cycleStartTs === 'number' ? 1 : 0);
         r.runDurationMs = typeof raw.runDurationMs === 'number' ? raw.runDurationMs : null;
         r.runDurationText = typeof raw.runDurationText === 'string' ? raw.runDurationText : '';
       }
@@ -1600,7 +1599,7 @@
       if (!runObj) return false;
       const hasMs = Object.keys(runObj.milestones || {}).length > 0;
       const hasLogs = Array.isArray(runObj.logs) && runObj.logs.length > 0;
-      const hasCycle = typeof runObj.cycleStartTs === 'number';
+      const hasCycle = typeof runObj.cycleStartTs === 'number' || (typeof runObj.cycleCount === 'number' && runObj.cycleCount > 0);
       return hasMs || hasLogs || hasCycle;
     }
 
@@ -1665,6 +1664,7 @@
           milestoneTs: state.current.milestoneTs,
           logs: state.current.logs,
           cycleStartTs: state.current.cycleStartTs,
+          cycleCount: state.current.cycleCount,
           runDurationMs: state.current.runDurationMs,
           runDurationText: state.current.runDurationText,
           updatedAt: state.updatedAt
@@ -1866,7 +1866,12 @@
         }
       });
 
+      const cycleCountEl = document.getElementById('count-cycle');
       const cycleElapsedEl = document.getElementById('elapsed-cycle');
+      if (cycleCountEl) {
+        const countVal = typeof activeRun.cycleCount === 'number' ? activeRun.cycleCount : 0;
+        cycleCountEl.textContent = `${countVal}回`;
+      }
       if (cycleElapsedEl) {
         if (past || dispatchMode || typeof activeRun.cycleStartTs !== 'number') {
           cycleElapsedEl.textContent = '--:--';
@@ -1909,7 +1914,8 @@
         milestones: { ...state.current.milestones },
         milestoneTs: { ...state.current.milestoneTs },
         logs: [...state.current.logs],
-        cycleStartTs: state.current.cycleStartTs
+        cycleStartTs: state.current.cycleStartTs,
+        cycleCount: state.current.cycleCount
       });
       state.history.unshift(snapshot);
       trimHistory();
@@ -2128,6 +2134,7 @@
       if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
       state.current.cycleStartTs = Date.now();
+      state.current.cycleCount = (typeof state.current.cycleCount === 'number' ? state.current.cycleCount : 0) + 1;
       triggerFeedback('rgba(245, 158, 11, 0.35)', null);
       updateClockAndElapsed();
       enqueueSync();
