@@ -37,9 +37,16 @@
     body.view-dispatch .action-count,
     body.view-dispatch .action-elapsed,
     body.view-dispatch .col-log,
-    body.view-dispatch .cycle-btn-box,
     body.view-dispatch .lock-banner {
       display: none !important;
+    }
+
+    body.view-dispatch .cycle-btn-box {
+      display: none;
+    }
+
+    body.view-dispatch .cycle-btn-box.has-recorded {
+      display: flex;
     }
 
     body.view-dispatch .actions-grid.is-empty-dispatch,
@@ -62,6 +69,16 @@
     }
 
     body.view-dispatch .action-btn:active {
+      transform: none;
+    }
+
+    body.view-dispatch .cycle-btn {
+      cursor: default;
+      opacity: 1 !important;
+      animation: none !important;
+    }
+
+    body.view-dispatch .cycle-btn:active {
       transform: none;
     }
 
@@ -1584,7 +1601,7 @@
       if (params.get('db')) config.dbUrl = params.get('db').replace(/\/+$/, '');
       if (params.get('unit')) config.unitId = params.get('unit');
       config.viewMode = params.get('view') || '';
-      if (params.get('unlock') === '1') {
+      if (config.viewMode === 'dispatch' || params.get('unlock') === '1') {
         config.isLocked = false;
       } else {
         config.isLocked = true;
@@ -2412,8 +2429,13 @@
       });
 
       const cycleLogEl = document.getElementById('log-cycle');
+      const cycleBoxEl = document.querySelector('.cycle-btn-box');
       if (cycleLogEl) {
         const cycleItems = Array.isArray(activeRun.cycleLogs) ? activeRun.cycleLogs : [];
+        const hasCycleRecorded = cycleItems.length > 0 || (typeof activeRun.cycleCount === 'number' && activeRun.cycleCount > 0);
+        if (cycleBoxEl) {
+          cycleBoxEl.classList.toggle('has-recorded', hasCycleRecorded);
+        }
         cycleLogEl.innerHTML = '';
         cycleItems.forEach((item, idx) => {
           const line = document.createElement('div');
