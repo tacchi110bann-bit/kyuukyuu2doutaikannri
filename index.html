@@ -37,7 +37,8 @@
     body.view-dispatch .action-count,
     body.view-dispatch .action-elapsed,
     body.view-dispatch .col-log,
-    body.view-dispatch .cycle-btn-box {
+    body.view-dispatch .cycle-btn-box,
+    body.view-dispatch .lock-banner {
       display: none !important;
     }
 
@@ -439,6 +440,9 @@
 
     .cycle-btn-box {
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
 
     .cycle-btn {
@@ -1040,6 +1044,7 @@
         <span id="elapsed-cycle" class="action-elapsed cycle-btn-elapsed">--:--</span>
       </div>
     </button>
+    <div id="log-cycle" class="col-log"></div>
   </div>
 
   <div class="actions-grid" id="actions-grid">
@@ -1229,6 +1234,7 @@
         milestones: {},
         milestoneTs: {},
         logs: [],
+        cycleLogs: [],
         cycleStartTs: null,
         cycleCount: 0,
         runDurationMs: null,
@@ -1459,10 +1465,11 @@
         r.milestones = raw.milestones && typeof raw.milestones === 'object' ? raw.milestones : {};
         r.milestoneTs = raw.milestoneTs && typeof raw.milestoneTs === 'object' ? raw.milestoneTs : {};
         r.logs = Array.isArray(raw.logs) ? raw.logs : [];
+        r.cycleLogs = Array.isArray(raw.cycleLogs) ? raw.cycleLogs : [];
         r.cycleStartTs = typeof raw.cycleStartTs === 'number' ? raw.cycleStartTs : null;
         r.cycleCount = typeof raw.cycleCount === 'number' && raw.cycleCount >= 0
           ? Math.floor(raw.cycleCount)
-          : (typeof r.cycleStartTs === 'number' ? 1 : 0);
+          : (r.cycleLogs.length > 0 ? r.cycleLogs.length : (typeof r.cycleStartTs === 'number' ? 1 : 0));
         r.runDurationMs = typeof raw.runDurationMs === 'number' ? raw.runDurationMs : null;
         r.runDurationText = typeof raw.runDurationText === 'string' ? raw.runDurationText : '';
       }
@@ -1599,8 +1606,9 @@
       if (!runObj) return false;
       const hasMs = Object.keys(runObj.milestones || {}).length > 0;
       const hasLogs = Array.isArray(runObj.logs) && runObj.logs.length > 0;
+      const hasCycleLogs = Array.isArray(runObj.cycleLogs) && runObj.cycleLogs.length > 0;
       const hasCycle = typeof runObj.cycleStartTs === 'number' || (typeof runObj.cycleCount === 'number' && runObj.cycleCount > 0);
-      return hasMs || hasLogs || hasCycle;
+      return hasMs || hasLogs || hasCycleLogs || hasCycle;
     }
 
     function loadState() {
@@ -1663,6 +1671,7 @@
           milestones: state.current.milestones,
           milestoneTs: state.current.milestoneTs,
           logs: state.current.logs,
+          cycleLogs: state.current.cycleLogs,
           cycleStartTs: state.current.cycleStartTs,
           cycleCount: state.current.cycleCount,
           runDurationMs: state.current.runDurationMs,
@@ -1869,7 +1878,10 @@
       const cycleCountEl = document.getElementById('count-cycle');
       const cycleElapsedEl = document.getElementById('elapsed-cycle');
       if (cycleCountEl) {
-        const countVal = typeof activeRun.cycleCount === 'number' ? activeRun.cycleCount : 0;
+        const cycleItems = Array.isArray(activeRun.cycleLogs) ? activeRun.cycleLogs : [];
+        const countVal = cycleItems.length > 0
+          ? cycleItems.length
+          : (typeof activeRun.cycleCount === 'number' ? activeRun.cycleCount : 0);
         cycleCountEl.textContent = `${countVal}回`;
       }
       if (cycleElapsedEl) {
@@ -1914,6 +1926,7 @@
         milestones: { ...state.current.milestones },
         milestoneTs: { ...state.current.milestoneTs },
         logs: [...state.current.logs],
+        cycleLogs: Array.isArray(state.current.cycleLogs) ? [...state.current.cycleLogs] : [],
         cycleStartTs: state.current.cycleStartTs,
         cycleCount: state.current.cycleCount
       });
@@ -2133,9 +2146,34 @@
     function recordCycleManagement() {
       if (isDispatchView()) return;
       if (!canEditActiveRun()) return;
-      state.current.cycleStartTs = Date.now();
-      state.current.cycleCount = (typeof state.current.cycleCount === 'number' ? state.current.cycleCount : 0) + 1;
+      const now = new Date();
+      const nowStr = formatTime(now);
+      if (!Array.isArray(state.current.cycleLogs)) {
+        state.current.cycleLogs = [];
+      }
+      state.current.cycleLogs.unshift({
+        id: Date.now() + Math.random(),
+        ts: now.getTime(),
+        time: nowStr
+      });
+      state.current.cycleStartTs = now.getTime();
+      state.current.cycleCount = state.current.cycleLogs.length;
       triggerFeedback('rgba(245, 158, 11, 0.35)', null);
+      render();
+      updateClockAndElapsed();
+      enqueueSync();
+    }
+
+    function deleteCycleLog(id) {
+      if (isDispatchView()) return;
+      if (!canEditActiveRun()) return;
+      if (!Array.isArray(state.current.cycleLogs)) {
+        state.current.cycleLogs = [];
+      }
+      state.current.cycleLogs = state.current.cycleLogs.filter(item => item.id !== id);
+      state.current.cycleCount = state.current.cycleLogs.length;
+      state.current.cycleStartTs = state.current.cycleLogs.length > 0 ? state.current.cycleLogs[0].ts : null;
+      render();
       updateClockAndElapsed();
       enqueueSync();
     }
@@ -2372,6 +2410,21 @@
         `;
         container.appendChild(row);
       });
+
+      const cycleLogEl = document.getElementById('log-cycle');
+      if (cycleLogEl) {
+        const cycleItems = Array.isArray(activeRun.cycleLogs) ? activeRun.cycleLogs : [];
+        cycleLogEl.innerHTML = '';
+        cycleItems.forEach((item, idx) => {
+          const line = document.createElement('div');
+          line.className = 'col-log-item';
+          line.innerHTML = `
+            <span class="col-log-text">#${cycleItems.length - idx} ${item.time}</span>
+            <button type="button" class="col-log-del" onclick="deleteCycleLog(${item.id})">✕</button>
+          `;
+          cycleLogEl.appendChild(line);
+        });
+      }
 
       let recordedActionTypesCount = 0;
       const rowRecordedCounts = {
